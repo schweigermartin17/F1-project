@@ -55,6 +55,31 @@ export interface PollerSummary {
 }
 
 const OPENF1_BASE = "https://api.openf1.org/v1";
+/** Rows per SQS message, by serialized size. Well below the limit, envelope included. */
+const MAX_MESSAGE_BYTES = 200_000;
+
+/**
+ * Pack rows greedily into chunks whose JSON stays below `maxBytes`. An empty input yields one empty
+ * chunk, so an endpoint without rows still produces its message. Pure.
+ */
+export function chunkRows<T>(rows: T[], maxBytes: number = MAX_MESSAGE_BYTES): T[][] {
+  const chunks: T[][] = [];
+  let current: T[] = [];
+  let size = 2; // the brackets
+  for (const row of rows) {
+    const rowSize = Buffer.byteLength(JSON.stringify(row), "utf8") + 1; // plus the comma
+    if (current.length > 0 && size + rowSize > maxBytes) {
+      chunks.push(current);
+      current = [];
+      size = 2;
+    }
+    current.push(row);
+    size += rowSize;
+  }
+  chunks.push(current);
+  return chunks;
+}
+
 const MAX_RETRIES = 3; // initial + 2 retries on 429
 const WEATHER_INTERVAL_SECONDS = 30;
 
@@ -239,14 +264,17 @@ export async function pollOnce(
       continue;
     }
 
-    const message: PipelineEvent = {
-      session_id,
-      endpoint,
-      payload: validation.data,
-      fetched_at,
-      schema_version: PIPELINE_EVENT_SCHEMA_VERSION,
-    };
-    await deps.sendMessage(JSON.stringify(message));
+    // A whole-race payload does not fit into one SQS message (HTTP 413 on race Sundays, spec 015).
+    for (const rows of chunkRows(validation.data as unknown[])) {
+      const message: PipelineEvent = {
+        session_id,
+        endpoint,
+        payload: rows,
+        fetched_at,
+        schema_version: PIPELINE_EVENT_SCHEMA_VERSION,
+      };
+      await deps.sendMessage(JSON.stringify(message));
+    }
     summary.endpoints[endpoint] = "ok";
     summary.succeeded += 1;
   }

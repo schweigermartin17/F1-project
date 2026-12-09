@@ -197,3 +197,14 @@ describe("archive — SessionArchived notification (Phase 5, AC-1)", () => {
     );
   });
 });
+
+describe("recentDates", () => {
+  it("returns the last days in UTC, today first, across a month boundary", async () => {
+    const { recentDates } = await import("../handler.js");
+    expect(recentDates(new Date("2026-12-01T00:30:00Z"), 3)).toEqual([
+      "2026-12-01",
+      "2026-11-30",
+      "2026-11-29",
+    ]);
+  });
+});

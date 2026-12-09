@@ -17,6 +17,8 @@ export function bucketName(accountId: string, region: string): string {
 
 export const S3_PATHS = {
   /** Final consolidated session archive — written by the Archiver lambda after session end. */
+  /** Everything archived on one UTC date — the archiver lists session folders under it. */
+  rawSessionsOfDate: (date: string): string => `raw/sessions/${date}/`,
   rawSession: (date: string, sessionId: string): string =>
     `raw/sessions/${date}/${sessionId}.jsonl`,
 

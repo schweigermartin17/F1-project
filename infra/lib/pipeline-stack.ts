@@ -116,7 +116,7 @@ export class PipelineStack extends Stack {
     const lambdaDefaults = {
       runtime: lambda.Runtime.NODEJS_20_X,
       architecture: lambda.Architecture.ARM_64,
-      logRetention: logs.RetentionDays.TWO_WEEKS,
+      logRetention: logs.RetentionDays.THREE_MONTHS,
       bundling: {
         format: OutputFormat.ESM,
         target: "node20",
@@ -298,8 +298,10 @@ export class PipelineStack extends Stack {
       }),
     );
     new events.Rule(this, "ScheduleSyncDailyCron", {
-      // 04:00 UTC daily — pulls the year's sessions, schedules the next 48h.
-      schedule: events.Schedule.cron({ minute: "0", hour: "4" }),
+      // Four times a day — pulls the year's sessions, schedules the next 96h. One daily run at
+      // 04:00 UTC collided with live sessions in Asia and Las Vegas (OpenF1 answers 401 then) and
+      // failed for days in a row (spec 015).
+      schedule: events.Schedule.cron({ minute: "0", hour: "4,10,16,22" }),
       targets: [new targets.LambdaFunction(this.scheduleSyncFn)],
     });
 

@@ -73,6 +73,17 @@ function parsePartBody(body: string): ParsedPart["lines"] {
   return out;
 }
 
+/**
+ * The UTC dates of the last `days` days, today first. The archiver only looks into these date
+ * folders: listing every folder ever written, every 15 minutes, was most of the S3 bill (spec 015).
+ * Pure.
+ */
+export function recentDates(now: Date, days: number): string[] {
+  return Array.from({ length: days }, (_, i) =>
+    new Date(now.getTime() - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  );
+}
+
 export async function archive(deps: ArchiverDeps): Promise<ArchiverResult> {
   const folders = await deps.listActiveSessionFolders();
   const result: ArchiverResult = { consolidated: [], skippedExisting: 0, skippedStillActive: 0 };

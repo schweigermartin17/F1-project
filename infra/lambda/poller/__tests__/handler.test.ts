@@ -503,3 +503,25 @@ describe("ingestSession — Phase 9 post-session pass", () => {
     expect(summary.succeeded).toBe(4);
   });
 });
+
+describe("chunkRows", () => {
+  it("keeps every chunk below the limit and loses no row", async () => {
+    const { chunkRows } = await import("../handler.js");
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ i, text: "x".repeat(100) }));
+    const chunks = chunkRows(rows, 10_000);
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const c of chunks) expect(JSON.stringify(c).length).toBeLessThanOrEqual(10_000);
+    expect(chunks.flat()).toEqual(rows);
+  });
+
+  it("sends one empty chunk for an endpoint without rows", async () => {
+    const { chunkRows } = await import("../handler.js");
+    expect(chunkRows([])).toEqual([[]]);
+  });
+
+  it("gives a row larger than the limit its own chunk instead of dropping it", async () => {
+    const { chunkRows } = await import("../handler.js");
+    const big = { text: "x".repeat(500) };
+    expect(chunkRows([{ a: 1 }, big, { a: 2 }], 100)).toEqual([[{ a: 1 }], [big], [{ a: 2 }]]);
+  });
+});
