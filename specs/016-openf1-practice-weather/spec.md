@@ -16,6 +16,15 @@ rows.
   - Loading a finished race fills practice features and the rain flag from OpenF1 when the archive has none.
   - The history is refreshed through the last race of 2026 and published as a new model version.
 
+- **US-3** As a visitor I get a prediction for every driver who qualified.
+  - Found while testing: without the timing feed, FastF1 spells four teams the way Jolpica does ("Red Bull", "RB F1
+    Team", "Alpine F1 Team", "Cadillac F1 Team") while the history says "Red Bull Racing", "Racing Bulls", "Alpine",
+    "Cadillac". Those teams had no form, their first-listed driver was dropped (17 of 22 drivers predicted, the pole
+    sitter of round 23 among the missing), and the team-mate got a form of zero.
+  - Team names are mapped to the history's spelling wherever a race or qualifying is loaded; a team the history does
+    not know is logged as a warning.
+  - The six predictions backfilled under spec 014 are computed again and re-evaluated.
+
 ## Acceptance
 
 - For a weekend where both sources existed (2026 round 11, 2025 round 24), best-lap gap and laps count from OpenF1

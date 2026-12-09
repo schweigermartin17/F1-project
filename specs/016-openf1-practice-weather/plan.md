@@ -20,6 +20,16 @@ Stdlib-only client, every function takes an injectable `fetch_json`.
 - `data._practice_features_by_driver(year, rnd, race_date)`: FastF1 first (cached seasons), OpenF1 when empty.
 - `data.fastf1_load_race`: rain flag from OpenF1 `Race` weather when FastF1 has none.
 
+## Team names
+
+`data.canonical_constructor(name, year)` maps the Jolpica spelling to the history's. Used by `fastf1_load_race` and
+`fastf1_load_quali`. `build_race_features` warns when a qualifying team is missing from the history.
+
+## Backfill again
+
+Rounds 16, 18–21 and 23 are predicted again with model 0.2.1 and its history (which ends at round 11, so no result of
+the predicted race can leak into its own features), then evaluated again.
+
 ## History refresh
 
 `refresh_history.py --version 0.2.1 --target-version 0.2.2 --year 2026 --rounds 12-23`, then `ACTIVE_MODEL_VERSION` and
