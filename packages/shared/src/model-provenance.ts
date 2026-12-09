@@ -36,6 +36,8 @@ export const MODEL_PROVENANCE: Readonly<Record<string, ModelProvenance>> = {
   // (Phase 010). The training window is unchanged — only the rolling form
   // features are current, which is exactly what the disclosure must convey.
   "0.2.1": { trainedSeasons: "2022–2025", historyThrough: "2026" },
+  // Same fitted model again, history through the last race of 2026 (spec 016).
+  "0.2.2": { trainedSeasons: "2022–2025", historyThrough: "2026" },
 };
 
 /**

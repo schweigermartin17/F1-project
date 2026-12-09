@@ -103,8 +103,7 @@ export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNod
           <p className={styles.note}>
             Für Runde {formatRounds(review.backfilledRounds)} wurde die Vorhersage nachträglich
             berechnet, weil sie am Renntag ausgefallen war. Eingeflossen sind nur Daten von vor dem
-            Rennen, das Ergebnis kannte das Modell nicht. Die Trainingszeiten standen dafür nicht
-            mehr zur Verfügung, diese Vorhersagen stützen sich also auf Qualifikation und Formkurve.
+            Rennen, das Ergebnis kannte das Modell nicht.
           </p>
         ) : null}
       </div>
