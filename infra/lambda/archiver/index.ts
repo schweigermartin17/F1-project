@@ -9,11 +9,11 @@ import {
 } from "@aws-sdk/client-s3";
 import {
   ARCHIVER_EVENT_SOURCE,
+  S3_PATHS,
   SESSION_ARCHIVED_DETAIL_TYPE,
   type SessionArchivedDetail,
 } from "@f1/shared";
-
-import { archive } from "./handler.js";
+import { archive, recentDates } from "./handler.js";
 
 const BUCKET_NAME = process.env["DATA_BUCKET_NAME"];
 if (!BUCKET_NAME) throw new Error("DATA_BUCKET_NAME env var not set");
@@ -21,47 +21,30 @@ if (!BUCKET_NAME) throw new Error("DATA_BUCKET_NAME env var not set");
 const s3 = new S3Client({});
 const eventBridge = new EventBridgeClient({});
 
+/** How far back the archiver looks for unconsolidated parts. A session is consolidated within
+ * the hour after it ends, so three days leave ample room for retries. */
+const LOOKBACK_DAYS = 3;
+
 async function listSessionFolders(): Promise<Array<{ date: string; session_id: string }>> {
   const folders: Array<{ date: string; session_id: string }> = [];
-  let dateToken: string | undefined;
-  // List date "folders" first (CommonPrefixes under raw/sessions/).
-  do {
-    const dateRes = await s3.send(
-      new ListObjectsV2Command({
-        Bucket: BUCKET_NAME,
-        Prefix: "raw/sessions/",
-        Delimiter: "/",
-        ContinuationToken: dateToken,
-      }),
-    );
-    dateToken = dateRes.IsTruncated ? dateRes.NextContinuationToken : undefined;
-    for (const cp of dateRes.CommonPrefixes ?? []) {
-      const datePrefix = cp.Prefix; // raw/sessions/2026-05-24/
-      if (!datePrefix) continue;
-      const date = datePrefix.split("/")[2];
-      if (!date) continue;
-      // Now list session subfolders under this date.
-      let sToken: string | undefined;
-      do {
-        const sRes = await s3.send(
-          new ListObjectsV2Command({
-            Bucket: BUCKET_NAME,
-            Prefix: datePrefix,
-            Delimiter: "/",
-            ContinuationToken: sToken,
-          }),
-        );
-        sToken = sRes.IsTruncated ? sRes.NextContinuationToken : undefined;
-        for (const sp of sRes.CommonPrefixes ?? []) {
-          const sessionPrefix = sp.Prefix; // raw/sessions/2026-05-24/11291/
-          if (!sessionPrefix) continue;
-          const session_id = sessionPrefix.split("/")[3];
-          if (!session_id) continue;
-          folders.push({ date, session_id });
-        }
-      } while (sToken);
-    }
-  } while (dateToken);
+  for (const date of recentDates(new Date(), LOOKBACK_DAYS)) {
+    let token: string | undefined;
+    do {
+      const res = await s3.send(
+        new ListObjectsV2Command({
+          Bucket: BUCKET_NAME,
+          Prefix: S3_PATHS.rawSessionsOfDate(date),
+          Delimiter: "/",
+          ContinuationToken: token,
+        }),
+      );
+      token = res.IsTruncated ? res.NextContinuationToken : undefined;
+      for (const sp of res.CommonPrefixes ?? []) {
+        const session_id = sp.Prefix?.split("/")[3]; // raw/sessions/2026-05-24/11291/
+        if (session_id) folders.push({ date, session_id });
+      }
+    } while (token);
+  }
   return folders;
 }
 
