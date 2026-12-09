@@ -106,6 +106,23 @@ describe("buildSeasonReview", () => {
     });
   });
 
+  it("marks a prediction that was computed after the race", () => {
+    const late = { ...evaluation(2, ["VER", "NOR", "HAM"], ["VER", "NOR", "LEC"]) };
+    const r = buildSeasonReview(2026, schedule, rounds, {
+      ...evaluations,
+      races: [{ ...late, predicted_at: "2026-12-09T18:00:00+00:00" }],
+    });
+    expect(r.backfilledRounds).toEqual([2]);
+    expect(r.races[1]?.backfilled).toBe(true);
+
+    const onTime = buildSeasonReview(2026, schedule, rounds, {
+      ...evaluations,
+      races: [{ ...late, predicted_at: "2026-03-15T06:00:00+00:00" }],
+    });
+    expect(onTime.backfilledRounds).toEqual([]);
+    expect(review.backfilledRounds).toEqual([]);
+  });
+
   it("works without any evaluation", () => {
     const r = buildSeasonReview(2026, schedule, rounds, null);
     expect(r.model.races).toBe(0);

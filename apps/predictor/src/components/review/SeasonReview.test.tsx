@@ -17,6 +17,7 @@ const review: Review = {
       gridHits: 2,
       modelTop3: null,
       modelHits: null,
+      backfilled: false,
     },
     {
       round: 2,
@@ -26,6 +27,7 @@ const review: Review = {
       gridHits: 1,
       modelTop3: ["VER", "NOR", "HAM"],
       modelHits: 2,
+      backfilled: false,
     },
   ],
   winners: [
@@ -36,6 +38,7 @@ const review: Review = {
   gridOnModelRaces: { hits: 1, slots: 3, races: 1 },
   grid: { hits: 3, slots: 6, races: 2 },
   modelRounds: [2],
+  backfilledRounds: [],
 };
 
 const standings = [
@@ -78,6 +81,15 @@ describe("SeasonReview", () => {
     render(<SeasonReview review={review} standings={standings} />);
     expect(screen.getByRole("link", { name: "Australian" }).getAttribute("href")).toBe("?round=1");
     expect(screen.getAllByText("nicht ausgewertet")).toHaveLength(1);
+  });
+
+  it("says which predictions were computed after the race", () => {
+    const races = review.races.map((r) => (r.round === 2 ? { ...r, backfilled: true } : r));
+    render(
+      <SeasonReview review={{ ...review, races, backfilledRounds: [2] }} standings={standings} />,
+    );
+    expect(screen.getByText(/Für Runde 2 wurde die Vorhersage nachträglich/)).toBeDefined();
+    expect(screen.getByText("2 von 3 (nachträglich)")).toBeDefined();
   });
 
   it("leaves the champion out without standings and says so when the model was never evaluated", () => {

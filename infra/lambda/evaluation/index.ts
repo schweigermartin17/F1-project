@@ -41,6 +41,7 @@ export async function handler(event: Record<string, unknown>): Promise<{
     fetchSessionByKey: (sessionKey) =>
       fetchJson(`${OPENF1_BASE}/sessions?session_key=${sessionKey}`),
     fetchSeasonRaces: (year) => fetchJson(`${OPENF1_BASE}/sessions?year=${year}&session_name=Race`),
+    fetchPositions: (sessionKey) => fetchJson(`${OPENF1_BASE}/position?session_key=${sessionKey}`),
     getArchiveText: async (key) => {
       const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key: key }));
       return (await res.Body?.transformToString()) ?? "";

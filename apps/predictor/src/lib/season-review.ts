@@ -41,6 +41,8 @@ export interface ReviewRace {
   /** The model's three most likely drivers, `null` when the race was not evaluated. */
   modelTop3: string[] | null;
   modelHits: number | null;
+  /** The prediction was computed after the race, from pre-race data (spec 014). */
+  backfilled: boolean;
 }
 
 /** Podium places hit out of the places available, over a number of races. */
@@ -62,6 +64,8 @@ export interface SeasonReview {
   grid: Tally;
   /** Rounds the model was evaluated in, ascending. */
   modelRounds: number[];
+  /** Of those, the rounds whose prediction was computed after the race. */
+  backfilledRounds: number[];
 }
 
 /** True once every race of a non-empty schedule lies before today (UTC). Pure. */
@@ -104,6 +108,7 @@ export function buildSeasonReview(
   const grid: Tally = { hits: 0, slots: 0, races: 0 };
   const wins = new Map<string, number>();
   const modelRounds: number[] = [];
+  const backfilledRounds: number[] = [];
 
   const races = [...schedule]
     .sort((a, b) => a.round - b.round)
@@ -132,10 +137,15 @@ export function buildSeasonReview(
       const modelHits =
         modelTop3 && actual.length > 0 ? hitCount(diffPredictionVsActual(modelTop3, actual)) : null;
 
+      // A prediction stamped after the race day was computed after the fact.
+      const backfilled =
+        modelHits !== null && (evaluation?.predicted_at?.slice(0, 10) ?? "") > race.date;
+
       if (gridHits !== null) add(grid, gridHits);
       if (modelHits !== null) {
         add(model, modelHits);
         modelRounds.push(race.round);
+        if (backfilled) backfilledRounds.push(race.round);
         if (gridHits !== null) add(gridOnModelRaces, gridHits);
       }
 
@@ -148,6 +158,7 @@ export function buildSeasonReview(
         gridHits,
         modelTop3,
         modelHits,
+        backfilled,
       };
     });
 
@@ -155,7 +166,16 @@ export function buildSeasonReview(
     .map(([code, n]) => ({ code, wins: n }))
     .sort((a, b) => b.wins - a.wins || a.code.localeCompare(b.code));
 
-  return { season, races, winners, model, gridOnModelRaces, grid, modelRounds };
+  return {
+    season,
+    races,
+    winners,
+    model,
+    gridOnModelRaces,
+    grid,
+    modelRounds,
+    backfilledRounds,
+  };
 }
 
 /** `[12, 13, 14, 17]` → `"12–14 und 17"`. Pure. */

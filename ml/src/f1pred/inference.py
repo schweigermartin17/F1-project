@@ -275,6 +275,71 @@ def build_race_features(
     return merged.loc[:, OUTPUT_COLUMNS].reset_index(drop=True)
 
 
+# ─── Wet qualifying, with a fallback when FastF1 has no timing data (spec 014) ─
+
+OPENF1_BASE = "https://api.openf1.org/v1"
+
+FetchJson = Callable[[str], Any]
+
+
+def _openf1_json(url: str) -> Any:
+    """GET a JSON document from OpenF1 (stdlib only, short timeout)."""
+    import json  # noqa: PLC0415
+    from urllib.request import Request, urlopen  # noqa: PLC0415
+
+    req = Request(url, headers={"Accept": "application/json"})  # noqa: S310 — fixed https host
+    with urlopen(req, timeout=10) as res:  # noqa: S310
+        return json.loads(res.read().decode("utf-8"))
+
+
+def _openf1_quali_was_wet(race_date: str, fetch_json: FetchJson) -> bool | None:
+    """Rain during the qualifying in the three days up to `race_date`, from OpenF1.
+    None when the session or its weather cannot be found."""
+    from datetime import date, timedelta  # noqa: PLC0415
+
+    race_day = date.fromisoformat(race_date)
+    start = (race_day - timedelta(days=3)).isoformat()
+    sessions = fetch_json(
+        f"{OPENF1_BASE}/sessions?year={race_day.year}&session_name=Qualifying"
+        f"&date_start%3E={start}&date_start%3C={race_date}T23:59:59"
+    )
+    if not isinstance(sessions, list) or not sessions:
+        return None
+    session_key = sessions[-1].get("session_key")
+    if session_key is None:
+        return None
+    weather = fetch_json(f"{OPENF1_BASE}/weather?session_key={session_key}")
+    if not isinstance(weather, list) or not weather:
+        return None
+    return any(bool(w.get("rainfall")) for w in weather if isinstance(w, dict))
+
+
+def quali_was_wet(quali: Any, race_date: str, fetch_json: FetchJson = _openf1_json) -> bool:
+    """Whether it rained during qualifying.
+
+    FastF1's weather comes from the live-timing archive. When that archive has no data for the
+    session, reading `weather_data` raises `DataNotLoadedError` (not an `AttributeError`, so a
+    `getattr` default does not help) — that took the whole prediction down in autumn 2026. Fall
+    back to OpenF1, and to "dry" with a warning if that fails too: a prediction with one neutral
+    feature beats no prediction.
+    """
+    try:
+        weather = quali.weather_data
+        if weather is not None and "Rainfall" in weather:
+            return bool(weather["Rainfall"].any())
+    except Exception as exc:  # noqa: BLE001 — FastF1 raises its own error types here
+        logger.warning("FastF1 has no weather for the %s qualifying: %s", race_date, exc)
+    try:
+        wet = _openf1_quali_was_wet(race_date, fetch_json)
+    except Exception as exc:  # noqa: BLE001 — network or shape failure, handled below
+        logger.warning("OpenF1 weather lookup failed for the %s qualifying: %s", race_date, exc)
+        wet = None
+    if wet is None:
+        logger.warning("no weather for the %s qualifying, assuming a dry session", race_date)
+        return False
+    return wet
+
+
 # ─── Default FastF1-backed quali loader (real run only, not in CI) ────────────
 
 
@@ -312,7 +377,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
         return None
 
     pole_time = qres["Q3"].dropna().min() if "Q3" in qres else None
-    is_wet = bool(getattr(quali, "weather_data", pd.DataFrame()).get("Rainfall", pd.Series()).any())
+    is_wet = quali_was_wet(quali, race_date)
     circuit = str(quali.event["EventName"])
 
     rows = []

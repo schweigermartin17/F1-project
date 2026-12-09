@@ -40,6 +40,8 @@ export interface EvaluationDeps {
   fetchSeasonRaces: (year: number) => Promise<unknown>;
   /** Raw text of the consolidated archive JSONL. */
   getArchiveText: (key: string) => Promise<string>;
+  /** OpenF1 `/position?session_key=` — used when the archive is missing or too thin (spec 014). */
+  fetchPositions: (sessionKey: string) => Promise<unknown>;
   /** Query every item under one race PK; returns DDB-unmarshalled records. */
   queryRace: (pk: string) => Promise<Record<string, unknown>[]>;
   /** Persist one DDB item (PutItem, overwrite semantics — idempotent re-runs). */
@@ -96,7 +98,7 @@ export function raceRound(session: Session, seasonRaces: Session[]): number {
  * fails its schema fails loudly (Constitution VI — that's drift, not noise).
  */
 export function finalPositions(archiveText: string): Map<number, Position> {
-  const latest = new Map<number, Position>();
+  const all: Position[] = [];
   for (const raw of archiveText.split("\n")) {
     if (!raw) continue;
     let parsedLine: unknown;
@@ -107,11 +109,17 @@ export function finalPositions(archiveText: string): Map<number, Position> {
     }
     const env = PipelineEventSchema.safeParse(parsedLine);
     if (!env.success || env.data.endpoint !== "position") continue;
-    const rows = z.array(PositionSchema).parse(env.data.payload);
-    for (const row of rows) {
-      const prev = latest.get(row.driver_number);
-      if (!prev || row.date >= prev.date) latest.set(row.driver_number, row);
-    }
+    all.push(...z.array(PositionSchema).parse(env.data.payload));
+  }
+  return latestPositions(all);
+}
+
+/** Per driver, the position row with the latest own `date`. */
+export function latestPositions(rows: Position[]): Map<number, Position> {
+  const latest = new Map<number, Position>();
+  for (const row of rows) {
+    const prev = latest.get(row.driver_number);
+    if (!prev || row.date >= prev.date) latest.set(row.driver_number, row);
   }
   return latest;
 }
@@ -193,9 +201,18 @@ export async function evaluateArchivedSession(
   }
 
   // 4. Actual podium from the archive (D-1), guarded against thin data (R-3).
-  const positions = finalPositions(
-    await deps.getArchiveText(S3_PATHS.rawSession(detail.date, detail.session_id)),
+  let positions = finalPositions(
+    await deps.getArchiveText(S3_PATHS.rawSession(detail.date, detail.session_id)).catch(() => ""),
   );
+  if (positions.size < PODIUM_SIZE) {
+    // The poller missed this race (or most of it). OpenF1 keeps the same position feed the
+    // archive is built from, so score against that instead of losing the race (spec 014).
+    const rows = z.array(PositionSchema).parse(await deps.fetchPositions(detail.session_id));
+    if (rows.length > 0) {
+      positions = latestPositions(rows);
+      deps.emitMetric("EvaluationFromOpenF1", 1);
+    }
+  }
   if (positions.size < PODIUM_SIZE) {
     throw new IncompleteArchiveError(
       `archive for ${detail.session_id} has position data for only ${positions.size} drivers`,
@@ -223,6 +240,7 @@ export async function evaluateArchivedSession(
     round,
     season: session.year,
     model_version: predictions[0]!.model_version,
+    predicted_at: predictions[0]!.predicted_at,
     n_drivers: predictions.length,
     ...metrics,
     predicted_top3: predictedTop3(predictions).map((p) => ({
