@@ -23,6 +23,13 @@ export function Countdown({ targetIso, label }: { targetIso: string; label?: str
   const sec = remaining === null ? null : Math.floor(remaining / 1000);
   const fmt = (n: number): string => String(n).padStart(2, "0");
 
+  // A row of zeros says nothing; once the moment has passed, say so.
+  if (sec === 0) {
+    return (
+      <div className={styles.cdTarget}>{label ? `${label} ist vorbei` : "bereits gefahren"}</div>
+    );
+  }
+
   return (
     <div>
       <div className={styles.countdown} role="timer">
