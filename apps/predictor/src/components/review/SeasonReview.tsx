@@ -99,6 +99,13 @@ export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNod
           Gezählt werden Podiumsplätze: Wer drei Fahrer tippt und zwei davon stehen auf dem Podium,
           hat 2 von 3. Die Startaufstellung tippt schlicht die ersten drei der Qualifikation.
         </p>
+        {review.backfilledRounds.length > 0 ? (
+          <p className={styles.note}>
+            Für Runde {formatRounds(review.backfilledRounds)} wurde die Vorhersage nachträglich
+            berechnet, weil sie am Renntag ausgefallen war. Eingeflossen sind nur Daten von vor dem
+            Rennen, das Ergebnis kannte das Modell nicht.
+          </p>
+        ) : null}
       </div>
 
       <div className={styles.tableWrap}>
@@ -134,7 +141,7 @@ export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNod
                     <span className={styles.missing}>nicht ausgewertet</span>
                   ) : (
                     <span title={`Getippt: ${r.modelTop3?.join(", ") ?? ""}`}>
-                      {r.modelHits} von 3
+                      {r.modelHits} von 3{r.backfilled ? " (nachträglich)" : ""}
                     </span>
                   )}
                 </td>
