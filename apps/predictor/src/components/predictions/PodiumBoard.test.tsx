@@ -53,8 +53,15 @@ describe("PodiumBoard", () => {
 
   it("shows the pre-race empty state when there are no predictions", () => {
     render(
-      <PodiumBoard response={null} raceName="Demo GP" raceDate="2026-06-07" standings={null} />,
+      <PodiumBoard response={null} raceName="Demo GP" raceDate="2999-06-07" standings={null} />,
     );
     expect(screen.getByText(/erscheint rund eine Stunde/)).toBeDefined();
+  });
+
+  it("does not promise a prediction for a race that is over", () => {
+    render(
+      <PodiumBoard response={null} raceName="Demo GP" raceDate="2020-06-07" standings={null} />,
+    );
+    expect(screen.getByText(/keine Vorhersage gespeichert/)).toBeDefined();
   });
 });

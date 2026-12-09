@@ -50,8 +50,9 @@ export function PodiumBoard({
           <h2 className={styles.panelTitle}>{raceName ?? "Podiums-Vorhersage"}</h2>
         </div>
         <p className={styles.empty}>
-          Die Podiums-Vorhersage erscheint rund eine Stunde vor dem Rennstart
-          {raceDate ? ` (${raceDate})` : ""}. Schau dann wieder vorbei.
+          {raceDate && raceDate < new Date().toISOString().slice(0, 10)
+            ? "Für dieses Rennen ist keine Vorhersage gespeichert. Wie gut das Modell bei den vorhergesagten Rennen lag, zeigt die Saison-Performance weiter unten."
+            : `Die Podiums-Vorhersage erscheint rund eine Stunde vor dem Rennstart${raceDate ? ` (${raceDate})` : ""}. Schau dann wieder vorbei.`}
         </p>
       </section>
     );

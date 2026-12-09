@@ -316,3 +316,61 @@
   padding: var(--space-xl) var(--space-xl) 2.2rem;
   background: linear-gradient(115deg, rgba(10, 14, 20, 0.96) 30%, rgba(10, 14, 20, 0.55) 100%);
 }
+
+/* Project intro on the start page (what this is, where to go) */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.facts b {
+  margin-right: 0.35rem;
+  color: var(--fg);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.entry {
+  display: block;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgb(10 14 20 / 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--fg);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.entry:hover,
+.entry:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.entry b {
+  display: block;
+  font-size: 1.02rem;
+}
+.entry span {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.sectionTitle {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.35rem;
+  scroll-margin-top: 1rem;
+}
