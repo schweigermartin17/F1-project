@@ -34,6 +34,21 @@ def _enable_cache() -> None:
     Path(CACHE_DIR).mkdir(parents=True, exist_ok=True)
     fastf1.Cache.enable_cache(CACHE_DIR)
 
+
+def loaded(session: Any, attr: str) -> Any:
+    """A FastF1 session property, or None when its data never loaded.
+
+    FastF1 raises `DataNotLoadedError` from the property itself when the live-timing archive had
+    nothing for the session. That is not an `AttributeError`, so `getattr(session, attr, None)`
+    lets it through (spec 014: this took the autumn 2026 predictions down).
+    """
+    try:
+        return getattr(session, attr, None)
+    except Exception as exc:  # noqa: BLE001 — FastF1 raises its own error types here
+        logger.warning("FastF1 session has no %s: %s", attr, exc)
+        return None
+
+
 RACE_COLUMNS = [
     "year",
     "round",
@@ -115,9 +130,10 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
     if results is None or len(results) == 0:
         return None
 
-    qres = getattr(quali, "results", None)
+    qres = loaded(quali, "results")
     pole_time = qres["Q3"].dropna().min() if qres is not None else None
-    is_wet = bool(getattr(race, "weather_data", pd.DataFrame()).get("Rainfall", pd.Series()).any())
+    weather = loaded(race, "weather_data")
+    is_wet = bool(weather is not None and "Rainfall" in weather and weather["Rainfall"].any())
     circuit = str(race.event["EventName"])
 
     # Quali classification position per driver (for the grid-delta) and the
@@ -202,7 +218,7 @@ def _load_practice_session_laps(
     except Exception as exc:  # noqa: BLE001 — FastF1 raises broadly on missing data
         logger.warning("FastF1 %s load failed for %s round %s: %s", identifier, year, rnd, exc)
         return pd.DataFrame(columns=PRACTICE_LAP_COLUMNS)
-    return _normalize_practice_laps(getattr(session, "laps", None), stint_offset)
+    return _normalize_practice_laps(loaded(session, "laps"), stint_offset)
 
 
 def _practice_features_by_driver(year: int, rnd: int) -> dict[str, dict[str, float | None]]:
@@ -226,7 +242,7 @@ def _practice_features_by_driver(year: int, rnd: int) -> dict[str, dict[str, flo
 
 
 def _quali_gap_seconds(quali: Any, abbreviation: str, pole_time: Any) -> float | None:
-    qres = getattr(quali, "results", None)
+    qres = loaded(quali, "results")
     if qres is None or pole_time is None:
         return None
     row = qres[qres["Abbreviation"] == abbreviation]

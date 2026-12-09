@@ -170,3 +170,21 @@ def test_long_run_pace_none_when_no_qualifying_stint() -> None:
     # Only short runs (< MIN_LONG_RUN_LAPS) → no long run for anyone.
     laps = _laps([("VER", 91.0, 1, True), ("VER", 91.1, 1, True), ("PER", 92.0, 1, True)])
     assert _practice_long_run_pace(laps, "VER") is None
+
+
+def test_loaded_returns_none_when_fastf1_never_loaded_the_data() -> None:
+    from f1pred.data import _normalize_practice_laps, loaded
+
+    class NoTimingData:
+        results = "ok"
+
+        @property
+        def laps(self) -> object:
+            raise RuntimeError("The data you are trying to access has not been loaded yet.")
+
+    session = NoTimingData()
+    assert loaded(session, "results") == "ok"
+    assert loaded(session, "laps") is None
+    assert loaded(session, "missing") is None
+    # The practice loader hands that None on; it must come back as an empty frame.
+    assert _normalize_practice_laps(loaded(session, "laps"), 0).empty
