@@ -359,6 +359,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
         _quali_segment_reached,
         _quali_teammate_gap,
         _to_int,
+        loaded,
     )
 
     year = int(race_date[:4])
@@ -372,7 +373,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
         logger.warning("FastF1 quali load failed for %s round %s: %s", race_date, round_number, exc)
         return None
 
-    qres = getattr(quali, "results", None)
+    qres = loaded(quali, "results")
     if qres is None or len(qres) == 0:
         return None
 
