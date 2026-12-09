@@ -34,7 +34,7 @@ import type { PitStopRecord } from "../lib/race-analysis";
 import { getLapChart, getPitStops, type LapChart } from "../lib/race-progression";
 
 export const metadata: Metadata = {
-  title: "F1 Season Explorer — 2026",
+  title: "F1 Race Intelligence — Saison 2026",
   description:
     "Interaktiver F1-Saison-Explorer: jedes Rennen, jede Session (FP/Quali/Race) und Fahrer-Fokus — Ergebnisse, Podium und WM-Stand.",
 };
@@ -126,24 +126,53 @@ export default async function HomePage({
           aria-hidden
         />
         <div className={seasonStyles.bannerInner}>
-          <nav style={{ display: "flex", gap: "0.75rem" }}>
-            <Link href="/live" className={seasonStyles.back}>
-              Live-Dashboard →
+          <h1 className={seasonStyles.title}>F1 Race Intelligence</h1>
+          <p className={seasonStyles.lead}>
+            Zwei Systeme auf einer gemeinsamen AWS-Pipeline. Das eine sammelt nach jeder Session die
+            Renndaten ein und wertet sie aus. Das andere sagt vor dem Start das Podium vorher,
+            begründet seine Prognose und vergleicht sie nach dem Rennen mit dem Ergebnis.
+          </p>
+          <ul className={seasonStyles.facts}>
+            <li>
+              <b>2</b> Systeme, eine Pipeline
+            </li>
+            <li>
+              <b>10</b> Lambdas, alles als Code
+            </li>
+            <li>
+              <b>über 500</b> automatische Tests
+            </li>
+            <li>
+              <b>rund 1 €</b> Betrieb im Monat
+            </li>
+          </ul>
+          <nav className={seasonStyles.entries} aria-label="Bereiche">
+            <a href="#saison" className={seasonStyles.entry}>
+              <b>Saison 2026</b>
+              <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
+            </a>
+            <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
+              <b>Podium-Vorhersage</b>
+              <span>Was das Modell vor dem Start erwartet hat und wie oft es richtig lag.</span>
+            </a>
+            <Link href="/live" className={seasonStyles.entry}>
+              <b>Live-Dashboard</b>
+              <span>Abstände und Positionen einer Session, mit Wiedergabe aus dem Archiv.</span>
             </Link>
-            <Link href="/architecture" className={seasonStyles.back}>
-              Architektur →
+            <Link href="/architecture" className={seasonStyles.entry}>
+              <b>Architektur</b>
+              <span>
+                Wie die Daten vom Feed bis in den Browser fließen und was das Modell lernt.
+              </span>
             </Link>
           </nav>
-          <h1 className={seasonStyles.title}>F1 Season Explorer — 2026</h1>
-          <p className={seasonStyles.lead}>
-            Jedes Rennen, jede Session, jeder Fahrer: wähle Runde, Session (FP/Quali/Rennen) und
-            einen Fahrer-Fokus — Ergebnisse, Podium und WM-Stand aus der freien Jolpica- und
-            OpenF1-API, server-seitig gecacht.
-          </p>
         </div>
         <CheckeredStrip height={12} />
       </header>
 
+      <h2 id="saison" className={seasonStyles.sectionTitle}>
+        Saison 2026
+      </h2>
       <ExplorerBar
         races={schedule ?? []}
         drivers={drivers ?? []}

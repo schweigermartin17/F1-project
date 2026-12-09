@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 test("season explorer: selectors drive the URL", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Season Explorer");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("F1 Race Intelligence");
 
   // The sticky selector bar with all three controls.
   await expect(page.getByLabel("Rennen wählen")).toBeVisible();
