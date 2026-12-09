@@ -240,9 +240,7 @@ def test_build_race_features_logs_driver_without_history(caplog: pytest.LogCaptu
 
 
 def test_build_race_features_empty_quali_yields_empty_frame() -> None:
-    feats = build_race_features(
-        "2026-06-07", 6, load_quali=lambda _d, _r: None, history=_history()
-    )
+    feats = build_race_features("2026-06-07", 6, load_quali=lambda _d, _r: None, history=_history())
     assert feats.empty
     assert list(feats.columns) == OUTPUT_COLUMNS
 
@@ -316,3 +314,52 @@ def test_quali_was_wet_assumes_dry_when_nothing_is_available() -> None:
         raise OSError("network down")
 
     assert quali_was_wet(_NoTimingData(), "2026-12-06", broken) is False
+
+
+# ─── Practice loader: OpenF1 first (spec 016) ────────────────────────────────
+
+
+def test_load_practice_builds_the_feature_frame_from_openf1(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from f1pred import inference, openf1
+
+    monkeypatch.setattr(
+        openf1,
+        "practice_features",
+        lambda _date, _fetch: {
+            "VER": {
+                "practice_best_pace_gap_s": 0.0,
+                "practice_long_run_pace_s": -0.2,
+                "practice_laps_count": 60,
+            }
+        },
+    )
+    frame = inference.load_practice("2026-12-06", 23)
+    assert frame is not None
+    assert list(frame.columns) == inference.PRACTICE_FEATURE_COLUMNS
+    assert frame.iloc[0]["driver_code"] == "VER"
+    assert frame.iloc[0]["practice_laps_count"] == 60
+
+
+def test_load_practice_returns_none_when_no_source_has_laps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from f1pred import data, inference, openf1
+
+    def broken(_date: str, _fetch: object) -> dict[str, dict[str, float | None]]:
+        raise OSError("network down")
+
+    monkeypatch.setattr(openf1, "practice_features", broken)
+    monkeypatch.setattr(data, "_practice_features_by_driver", lambda _y, _r: {})
+    assert inference.load_practice("2026-12-06", 23) is None
+
+
+def test_build_race_features_warns_about_a_constructor_the_history_does_not_know(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    quali = _quali_frame()
+    quali["constructor"] = quali["constructor"].replace({quali["constructor"].iloc[0]: "Red Bull"})
+    with caplog.at_level(logging.WARNING):
+        build_race_features("2026-06-07", 6, load_quali=lambda _d, _r: quali, history=_history())
+    assert "constructor 'Red Bull' is not in the history" in caplog.text

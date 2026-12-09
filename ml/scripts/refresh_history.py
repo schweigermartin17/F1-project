@@ -46,6 +46,7 @@ from typing import Any
 
 import pandas as pd
 
+from f1pred import openf1
 from f1pred.data import RACE_COLUMNS, fastf1_load_race, fastf1_rounds_for_year
 from f1pred.history import append_races, latest_round, seasons_covered
 from f1pred.layout import model_artifact_key, model_card_key, model_history_key
@@ -91,6 +92,9 @@ def load_new_races(year: int, rounds: list[int]) -> pd.DataFrame:
     A round that hasn't been driven yet simply returns nothing, which is why
     running this mid-season with a generous range is safe.
     """
+    # A refresh reads about ten OpenF1 documents per round (practice laps and weather, spec 016);
+    # pace them so a whole season stays under OpenF1's 30 requests a minute.
+    openf1.MIN_REQUEST_INTERVAL_S = 2.2
     frames: list[pd.DataFrame] = []
     for rnd in rounds:
         try:

@@ -25,14 +25,38 @@ def _qres() -> pd.DataFrame:
     td = pd.to_timedelta
     return pd.DataFrame(
         [
-            {"Abbreviation": "VER", "TeamName": "RBR", "Position": 1,
-             "Q1": td("0:01:10.1"), "Q2": td("0:01:09.5"), "Q3": td("0:01:09.0")},
-            {"Abbreviation": "PER", "TeamName": "RBR", "Position": 4,
-             "Q1": td("0:01:10.4"), "Q2": td("0:01:09.9"), "Q3": td("0:01:09.4")},
-            {"Abbreviation": "HAM", "TeamName": "MER", "Position": 11,
-             "Q1": td("0:01:10.6"), "Q2": td("0:01:10.2"), "Q3": pd.NaT},
-            {"Abbreviation": "SAR", "TeamName": "WIL", "Position": 18,
-             "Q1": td("0:01:11.3"), "Q2": pd.NaT, "Q3": pd.NaT},
+            {
+                "Abbreviation": "VER",
+                "TeamName": "RBR",
+                "Position": 1,
+                "Q1": td("0:01:10.1"),
+                "Q2": td("0:01:09.5"),
+                "Q3": td("0:01:09.0"),
+            },
+            {
+                "Abbreviation": "PER",
+                "TeamName": "RBR",
+                "Position": 4,
+                "Q1": td("0:01:10.4"),
+                "Q2": td("0:01:09.9"),
+                "Q3": td("0:01:09.4"),
+            },
+            {
+                "Abbreviation": "HAM",
+                "TeamName": "MER",
+                "Position": 11,
+                "Q1": td("0:01:10.6"),
+                "Q2": td("0:01:10.2"),
+                "Q3": pd.NaT,
+            },
+            {
+                "Abbreviation": "SAR",
+                "TeamName": "WIL",
+                "Position": 18,
+                "Q1": td("0:01:11.3"),
+                "Q2": pd.NaT,
+                "Q3": pd.NaT,
+            },
         ]
     )
 
@@ -208,3 +232,50 @@ def test_quali_gap_is_never_negative_when_an_earlier_segment_beat_the_pole_lap()
     pole = Quali.results["Q3"].min()
     assert _quali_gap_seconds(Quali(), "NOR", pole) == 0.0
     assert _quali_gap_seconds(Quali(), "RUS", pole) == 0.0
+
+
+# ─── OpenF1 fallbacks for practice and race weather (spec 016) ───────────────
+
+
+def test_practice_features_fall_back_to_openf1_when_fastf1_has_no_laps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from f1pred import data, openf1
+
+    empty = pd.DataFrame(columns=data.PRACTICE_LAP_COLUMNS)
+    monkeypatch.setattr(data, "_load_practice_session_laps", lambda *_a: empty)
+    monkeypatch.setattr(openf1, "practice_features", lambda _date: {"VER": {}})
+
+    assert data._practice_features_by_driver(2026, 23, "2026-12-06") == {"VER": {}}
+    # Without a race date there is nothing to look up.
+    assert data._practice_features_by_driver(2026, 23) == {}
+
+
+def test_race_was_wet_falls_back_to_openf1_then_to_dry(monkeypatch: pytest.MonkeyPatch) -> None:
+    from f1pred import data, openf1
+
+    class NoWeather:
+        weather_data = None
+
+    class Wet:
+        weather_data = pd.DataFrame({"Rainfall": [False, True]})
+
+    assert data.race_was_wet(Wet(), None) is True
+    monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name: True)
+    assert data.race_was_wet(NoWeather(), "2026-12-06") is True
+    monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name: None)
+    assert data.race_was_wet(NoWeather(), "2026-12-06") is False
+    assert data.race_was_wet(NoWeather(), None) is False
+
+
+def test_canonical_constructor_maps_ergast_names_to_the_history_names() -> None:
+    from f1pred.data import canonical_constructor
+
+    assert canonical_constructor("Red Bull", 2026) == "Red Bull Racing"
+    assert canonical_constructor("Alpine F1 Team", 2026) == "Alpine"
+    assert canonical_constructor("Cadillac F1 Team", 2026) == "Cadillac"
+    assert canonical_constructor("RB F1 Team", 2026) == "Racing Bulls"
+    assert canonical_constructor("RB F1 Team", 2024) == "RB"
+    # Names that already match, and names nobody mapped, pass through.
+    assert canonical_constructor("Red Bull Racing", 2026) == "Red Bull Racing"
+    assert canonical_constructor("Haas F1 Team", 2026) == "Haas F1 Team"

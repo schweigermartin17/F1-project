@@ -29,7 +29,7 @@ from f1pred.aws_io import (
 )
 from f1pred.data import RACE_COLUMNS
 from f1pred.ddb_keys import explanation_sk, race_pk
-from f1pred.inference import build_race_features, fastf1_load_practice, fastf1_load_quali
+from f1pred.inference import build_race_features, fastf1_load_quali, load_practice
 from f1pred.inference_handler import (
     ExplanationKey,
     ExplanationRecord,
@@ -82,7 +82,7 @@ def _load_features(race_date: str, round_number: int, version: str) -> Any:
         round_number,
         load_quali=fastf1_load_quali,
         history=history,
-        load_practice=fastf1_load_practice,
+        load_practice=load_practice,
     )
 
 
