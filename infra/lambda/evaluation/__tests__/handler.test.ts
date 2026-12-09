@@ -121,6 +121,7 @@ function makeDeps(overrides: Partial<EvaluationDeps> = {}): {
     fetchSessionByKey: async () => [session()],
     fetchSeasonRaces: async () => seasonRaces(),
     getArchiveText: async () => archiveText(),
+    fetchPositions: async () => [],
     queryRace: async () => [
       predictionDdbItem(1, "VER", 0.81),
       predictionDdbItem(4, "NOR", 0.74),
@@ -293,6 +294,49 @@ describe("evaluateArchivedSession", () => {
     const result = await evaluateArchivedSession(DETAIL, deps);
     if (!("evaluation" in result)) throw new Error("expected an evaluation");
     expect(result.evaluation.n_drivers).toBe(3);
+  });
+
+  it("scores against OpenF1 positions when the race was never archived (spec 014)", async () => {
+    const { deps, emitMetric } = makeDeps({
+      getArchiveText: async () => {
+        throw new Error("NoSuchKey");
+      },
+      fetchPositions: async () => [
+        {
+          driver_number: 4,
+          position: 2,
+          date: "2026-06-07T13:10:00+00:00",
+          session_key: 9999,
+          meeting_key: 1,
+        },
+        {
+          driver_number: 4,
+          position: 1,
+          date: "2026-06-07T14:58:00+00:00",
+          session_key: 9999,
+          meeting_key: 1,
+        },
+        {
+          driver_number: 1,
+          position: 2,
+          date: "2026-06-07T14:58:00+00:00",
+          session_key: 9999,
+          meeting_key: 1,
+        },
+        {
+          driver_number: 81,
+          position: 3,
+          date: "2026-06-07T14:58:00+00:00",
+          session_key: 9999,
+          meeting_key: 1,
+        },
+      ],
+    });
+    const result = await evaluateArchivedSession(DETAIL, deps);
+    if (!("evaluation" in result)) throw new Error("expected an evaluation");
+    expect(result.evaluation.actual_top3.map((d) => d.driver_number)).toEqual([4, 1, 81]);
+    expect(result.evaluation.predicted_at).toBeDefined();
+    expect(emitMetric).toHaveBeenCalledWith("EvaluationFromOpenF1", 1);
   });
 
   it("fails loudly when the archive has fewer than 3 drivers with positions (R-3)", async () => {

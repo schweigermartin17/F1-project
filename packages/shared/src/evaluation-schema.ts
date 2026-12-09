@@ -66,6 +66,12 @@ export const RaceEvaluationSchema = z.object({
   predicted_top3: z.array(PredictedPodiumDriverSchema).length(3),
   actual_top3: z.array(ActualPodiumDriverSchema).length(3),
   evaluated_at: z.string().datetime({ offset: true }),
+  /**
+   * When the scored prediction was computed. Optional: rows written before spec 014 lack it, and
+   * all of those were predicted before their race. A date after `race_date` marks a prediction
+   * that was computed after the fact. No schema-version bump — an added optional field.
+   */
+  predicted_at: z.string().datetime({ offset: true }).optional(),
 });
 export type RaceEvaluation = z.infer<typeof RaceEvaluationSchema>;
 
