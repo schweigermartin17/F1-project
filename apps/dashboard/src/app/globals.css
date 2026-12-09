@@ -1,27 +1,4 @@
-/* Core tokens (--bg/--fg/--muted/--accent + spacing/radius/fonts) are injected
- * into :root by the layout from @f1/shared (tokensToCssVars). This file only
- * consumes them, so the dashboard and predictor share one vocabulary. */
-
-:root {
-  color-scheme: dark;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: 0.01em;
-}
+/*
+ * The dashboard has no global styles of its own: tokens come from @f1/shared (injected by the
+ * layout), base styles from @f1/shared/base.css. Component styles live in CSS modules.
+ */

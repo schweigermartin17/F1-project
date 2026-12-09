@@ -21,12 +21,8 @@ export function TrackHistory({ winners }: { winners: TrackWinner[] | null }): Re
             return (
               <div key={`${w.year}-${w.code}`} className={styles.histRow}>
                 <span className={`${styles.histYear} tnum`}>{w.year}</span>
-                <span
-                  className={styles.teamDot}
-                  style={{ background: color.primary }}
-                  aria-hidden
-                />
-                <span style={{ fontWeight: 600 }}>{w.driver}</span>
+                <span className={styles.swatch} style={{ background: color.primary }} aria-hidden />
+                <span className={styles.histDriver}>{w.driver}</span>
                 <span className={styles.histTeam}>{w.constructor}</span>
               </div>
             );

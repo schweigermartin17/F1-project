@@ -43,7 +43,7 @@ export function RaceProgressionPanel({
 }: RaceProgressionPanelProps): ReactNode {
   if (!chart) {
     return (
-      <div style={{ marginTop: "1.25rem" }}>
+      <div>
         <Card title="Rennverlauf" wide>
           <p className={styles.empty}>
             Für {raceName} liegen keine Runden-für-Runde-Daten vor — das Rennen ist noch nicht
@@ -65,7 +65,7 @@ export function RaceProgressionPanel({
 
   return (
     <>
-      <div style={{ marginTop: "1.25rem" }}>
+      <div>
         <Card
           title="Positionsverlauf"
           meta={`${chart.totalLaps} Runden · ${drivers.length} Fahrer · ${stops.length} Stopps`}
@@ -82,7 +82,7 @@ export function RaceProgressionPanel({
         </Card>
       </div>
 
-      <div style={{ marginTop: "1.25rem" }}>
+      <div>
         <Card title="Pace-Vergleich" meta="Rundenzeiten, robust skaliert" wide>
           <PaceChart
             key={raceKey}
@@ -96,7 +96,7 @@ export function RaceProgressionPanel({
         </Card>
       </div>
 
-      <div style={{ marginTop: "1.25rem" }}>
+      <div>
         <Card
           title="Stint-Strategie"
           meta={pitStops === null ? "Boxenstopps nicht verfügbar" : `${stops.length} Boxenstopps`}

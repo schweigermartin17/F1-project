@@ -51,8 +51,8 @@ export function PipelineDiagram(): ReactNode {
         >
           <defs>
             <linearGradient id="nodeBg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#171f2c" />
-              <stop offset="1" stopColor="#0d121b" />
+              <stop offset="0" stopColor="#1f2429" />
+              <stop offset="1" stopColor="#1f2429" />
             </linearGradient>
             <marker
               id="arrow"
@@ -132,19 +132,16 @@ export function PipelineDiagram(): ReactNode {
                 <rect
                   width={DIAGRAM.nodeW}
                   height={DIAGRAM.nodeH}
-                  rx={10}
+                  rx={3}
                   fill="url(#nodeBg)"
                   stroke={isActive ? color : "#2a313d"}
                   strokeWidth={isActive ? 2.2 : 1}
                 />
-                <rect width={5} height={DIAGRAM.nodeH} rx={2.5} fill={color} />
-                <text x={16} y={34} fontSize={19}>
-                  {n.icon}
-                </text>
-                <text x={44} y={24} fontSize={12.5} fontWeight={700} fill="#eef1f5">
+                <rect width={5} height={DIAGRAM.nodeH} fill={color} />
+                <text x={16} y={24} fontSize={12.5} fontWeight={700} fill="#eef1f5">
                   {n.label}
                 </text>
-                <text x={44} y={41} fontSize={9.5} fill="#8a94a6">
+                <text x={16} y={41} fontSize={9.5} fill="#9aa4ae">
                   {n.sub}
                 </text>
               </g>
@@ -165,7 +162,7 @@ export function PipelineDiagram(): ReactNode {
                 color: GROUP_COLOR[activeNode.group],
               }}
             >
-              {activeNode.icon} {GROUP_LABEL[activeNode.group]}
+              {GROUP_LABEL[activeNode.group]}
             </span>
             <p className={styles.panelPlain}>{activeNode.plain}</p>
             <p className={styles.panelTech}>{activeNode.detail}</p>

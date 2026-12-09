@@ -13,22 +13,36 @@
 
 /** Token groups → final CSS custom-property name is `--<group-prefix><key>`. */
 export const DESIGN_TOKENS = {
-  /** Core surface + text palette (dark theme — the project has always been dark). */
+  /**
+   * "Pit wall" palette (spec 017). The page is light paper with dark ink; data that needs team
+   * colours sits on dark "screens", where those colours keep their contrast.
+   */
   color: {
-    bg: "#0a0e14", // page background
-    surface: "#121822", // card background
-    "surface-2": "#1a2230", // nested/hover surface
-    border: "#222c3a", // hairline borders
-    fg: "#e6e6e6", // primary text
-    muted: "#8a94a6", // secondary text
-    accent: "#e10600", // F1 red — primary action/brand
-    "accent-soft": "#ff4d47", // lighter red for gradients/hover
-    pos: "#4ade80", // hit / positive SHAP / good
-    neg: "#f87171", // miss / negative SHAP / bad
-    warn: "#f59e0b", // brier / caution
-    gold: "#ffd54a", // P1
-    silver: "#cdd3da", // P2
-    bronze: "#d8884a", // P3
+    bg: "#eceef0", // page: pit-lane concrete
+    surface: "#ffffff", // raised rows, inputs
+    "surface-2": "#e1e4e7", // quiet fill: bar tracks, hover
+    border: "#c5cad0", // hairlines
+    "border-strong": "#111418", // section rules
+    fg: "#111418", // ink
+    muted: "#55606b", // secondary text (6.3:1 on bg)
+    accent: "#d5231a", // kerb red: the current item, links
+    "accent-soft": "#b81d15", // pressed / hover
+    pos: "#0a7038", // hit, improvement (timing green, darkened for paper)
+    neg: "#b3261e", // miss
+    warn: "#7a5e00", // caution (timing yellow, darkened for paper)
+    best: "#7a2bc4", // best / model (timing purple)
+    gold: "#b8860b", // P1
+    silver: "#6b7480", // P2
+    bronze: "#a0572a", // P3
+    screen: "#15181c", // timing screen
+    "screen-2": "#1f2429", // rows on a screen
+    "screen-line": "#2e353c", // hairlines on a screen
+    "screen-fg": "#f2f4f5", // text on a screen
+    "screen-muted": "#9aa4ae", // secondary text on a screen
+    "screen-pos": "#3ddc84", // timing green
+    "screen-neg": "#ff6b5e",
+    "screen-warn": "#ffd23f", // timing yellow
+    "screen-best": "#c77dff", // timing purple
   },
   /** 4px spacing scale, named t-shirt sizes for readability in CSS. */
   space: {
@@ -38,22 +52,23 @@ export const DESIGN_TOKENS = {
     lg: "1rem",
     xl: "1.5rem",
     "2xl": "2.5rem",
+    "3xl": "4rem",
   },
   radius: {
-    sm: "6px",
-    md: "10px",
-    lg: "16px",
+    sm: "2px",
+    md: "4px",
+    lg: "4px",
     pill: "999px",
   },
   font: {
-    sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-    // A condensed/techy display stack for headings + numbers; falls back to sans.
-    display:
-      '"Rajdhani", "Eurostile", "Bahnschrift", ui-sans-serif, system-ui, -apple-system, sans-serif',
+    // Archivo is loaded by each app's layout (next/font) and exposed as --font-archivo.
+    sans: 'var(--font-archivo), "Archivo", "Helvetica Neue", Arial, sans-serif',
+    // Same family; headings switch to its wide cut via `font-stretch` (see globals.css).
+    display: 'var(--font-archivo), "Archivo", "Helvetica Neue", Arial, sans-serif',
     mono: 'ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", monospace',
   },
   shadow: {
-    card: "0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(0,0,0,0.35)",
+    card: "none",
   },
 } as const;
 

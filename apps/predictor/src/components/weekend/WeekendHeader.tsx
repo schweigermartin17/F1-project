@@ -63,13 +63,15 @@ export function WeekendHeader({
   return (
     <section className={`card ${styles.header}`}>
       <div className={styles.headerLeft}>
-        <span className={styles.kicker}>Rennwochenende · Runde {race.round}</span>
+        <span className={styles.kicker}>
+          Runde {race.round} von {schedule.length || "?"}
+        </span>
         <Title className={styles.raceName}>
           <Flag code={countryToCode(race.country)} title={race.country} />
           {race.name}
         </Title>
         <div className={styles.raceMeta}>
-          {[race.circuit, where, fmtDate(race.date)].filter(Boolean).join(" · ")}
+          {[race.circuit, where, fmtDate(race.date)].filter(Boolean).join(", ")}
         </div>
       </div>
       <div className={styles.headerRight}>

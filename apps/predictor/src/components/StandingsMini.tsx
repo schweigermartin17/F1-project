@@ -22,15 +22,11 @@ export function StandingsMini({ rows }: { rows: DriverStanding[] | null }): Reac
                 <td className={`${styles.standPos} tnum`}>{r.position}</td>
                 <td>
                   <span
-                    className={styles.teamDot}
-                    style={{
-                      background: teamColor(r.constructor).primary,
-                      display: "inline-block",
-                      marginRight: "0.5rem",
-                    }}
+                    className={styles.swatch}
+                    style={{ background: teamColor(r.constructor).primary }}
                     aria-hidden
                   />
-                  <span style={{ fontWeight: 600 }}>{r.code}</span>
+                  <span className={styles.standCode}>{r.code}</span>
                 </td>
                 <td className={`${styles.standPts} tnum`}>{r.points}</td>
               </tr>

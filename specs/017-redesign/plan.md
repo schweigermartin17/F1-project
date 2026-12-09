@@ -6,16 +6,16 @@ The page is the paper on the pit wall: light, calm, dark ink. The data lives on 
 colour logic of F1 timing (purple = best, green = hit or improvement, yellow = caution). The prediction is a timing
 tower, the one loud element; everything around it stays quiet.
 
-| Token      | Value     | Use                                        |
-| ---------- | --------- | ------------------------------------------ |
-| concrete   | `#eceef0` | page background                            |
-| paper      | `#ffffff` | raised rows, inputs                        |
-| ink        | `#111418` | text, heavy rules                          |
-| tarmac     | `#15181c` | screens (tower, charts)                    |
-| kerb       | `#d5231a` | the one accent: current item, links        |
-| purple     | `#8b35d6` | best / model                               |
-| green      | `#0f8a45` | hit (on light), `#3ddc84` on screens       |
-| yellow     | `#e8b400` | caution                                    |
+| Token    | Value     | Use                                  |
+| -------- | --------- | ------------------------------------ |
+| concrete | `#eceef0` | page background                      |
+| paper    | `#ffffff` | raised rows, inputs                  |
+| ink      | `#111418` | text, heavy rules                    |
+| tarmac   | `#15181c` | screens (tower, charts)              |
+| kerb     | `#d5231a` | the one accent: current item, links  |
+| purple   | `#8b35d6` | best / model                         |
+| green    | `#0f8a45` | hit (on light), `#3ddc84` on screens |
+| yellow   | `#e8b400` | caution                              |
 
 Type: Archivo, one variable family. Headings use its wide cut (`font-stretch: 125%`, weight 800), which echoes the
 wide lettering of the sport; body is the normal width. Figures are tabular. No monospace, no all-caps labels.

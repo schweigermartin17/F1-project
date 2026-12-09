@@ -26,11 +26,10 @@ export function DriverFocusCard({
   if (!focus) return null;
   const color = teamColor(focus.constructor);
   return (
-    <section className={styles.focus} style={{ borderLeftColor: color.primary }}>
+    <section className={styles.focus}>
+      <span className={styles.focusBar} style={{ background: color.primary }} aria-hidden />
       <div>
-        <div className={styles.focusName} style={{ color: color.primary }}>
-          {focus.name}
-        </div>
+        <div className={styles.focusName}>{focus.name}</div>
         <div className={styles.focusTeam}>{focus.constructor}</div>
       </div>
       <div className={styles.focusStats}>

@@ -86,7 +86,7 @@ export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNod
         <dl className={styles.tallies}>
           {review.model.races > 0 ? (
             <>
-              <TallyItem label="Modell" tally={review.model} />
+              <TallyItem label="Modell" tally={review.model} model />
               <TallyItem
                 label="Startaufstellung, dieselben Rennen"
                 tally={review.gridOnModelRaces}
@@ -189,9 +189,18 @@ function Figure({ value, label }: { value: string; label: string }): ReactNode {
   );
 }
 
-function TallyItem({ label, tally }: { label: string; tally: Tally }): ReactNode {
+function TallyItem({
+  label,
+  tally,
+  model = false,
+}: {
+  label: string;
+  tally: Tally;
+  /** The model's own tally is set in the timing colour for "best". */
+  model?: boolean;
+}): ReactNode {
   return (
-    <div className={styles.tally}>
+    <div className={model ? `${styles.tally} ${styles.tallyModel}` : styles.tally}>
       <dt className={styles.tallyLabel}>{label}</dt>
       <dd className={`${styles.tallyValue} tnum`}>
         {tally.hits} <span className={styles.tallyOf}>von {tally.slots}</span>

@@ -1,326 +1,349 @@
-/* Season Explorer (Phase 8) — clean, modern, subtle motion. All colours/spacing
-   via shared @f1/shared tokens (var(--…)), consistent with the predictor hub. */
+/* Season explorer (spec 017): selector bar, podium, result board, focus, calendar. */
 
-/* ── Sticky selector bar ─────────────────────────────────────────────────── */
+/* ── Selector bar ──────────────────────────────────────────────────────── */
+
 .bar {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md) var(--space-lg);
-  margin: 0 0 var(--space-xl);
-  padding: var(--space-md) var(--space-lg);
-  background: rgba(10, 14, 20, 0.82);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  transition: opacity 0.18s ease;
+  align-items: flex-end;
+  gap: var(--space-md) var(--space-xl);
+  margin: 0 calc(-1 * var(--gutter)) var(--space-xl);
+  padding: var(--space-md) var(--gutter);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  transition: opacity 0.15s;
 }
+
 .barPending {
   opacity: 0.55;
 }
+
 .group {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
 }
+
 .groupLabel {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--muted);
-  font-weight: 700;
 }
+
 .select {
   appearance: none;
-  background: var(--surface-2);
+  background-color: var(--surface);
   color: var(--fg);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 0.4rem 2rem 0.4rem 0.7rem;
-  font: inherit;
-  font-size: 0.86rem;
+  padding: 0.4375rem 2.25rem 0.4375rem 0.75rem;
   font-weight: 600;
   cursor: pointer;
+  max-width: 100%;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--fg) 50%),
+    linear-gradient(135deg, var(--fg) 50%, transparent 50%);
   background-position:
-    right 0.95rem center,
-    right 0.65rem center;
-  background-size:
-    5px 5px,
-    5px 5px;
+    calc(100% - 1.05rem) 55%,
+    calc(100% - 0.7rem) 55%;
+  background-size: 0.35rem 0.35rem;
   background-repeat: no-repeat;
-  transition: border-color 0.15s;
 }
-.select:hover,
-.select:focus {
+
+.select:hover {
   border-color: var(--accent);
-  outline: none;
 }
+
 .tabs {
   display: inline-flex;
-  gap: 2px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 2px;
+  flex-wrap: wrap;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
+
 .tab {
   border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.3rem 0.8rem;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.tab:hover {
+  border-right: 1px solid var(--border);
+  background: var(--surface);
   color: var(--fg);
-}
-.tabActive {
-  background: var(--accent);
-  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 0.4375rem 0.875rem;
+  cursor: pointer;
 }
 
-/* ── Podium strip ────────────────────────────────────────────────────────── */
+.tab:last-child {
+  border-right: 0;
+}
+
+.tab:hover {
+  background: var(--surface-2);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ── Podium ────────────────────────────────────────────────────────────── */
+
 .podium {
   display: grid;
-  grid-template-columns: 1fr 1.15fr 1fr;
-  gap: var(--space-md);
-  align-items: end;
-  margin-bottom: var(--space-xl);
-}
-.podCard {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--surface), var(--bg));
-  padding: var(--space-lg);
-  text-align: center;
-  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.podCard:nth-child(1) {
-  animation-delay: 0.05s;
-}
-.podCard:nth-child(3) {
-  animation-delay: 0.1s;
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-.podTop {
-  /* P1 card sits a bit taller */
-  padding-top: var(--space-xl);
-  padding-bottom: var(--space-xl);
-}
-.podBar {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 4px;
-}
-.podPos {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-.podCode {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 800;
-  margin: var(--space-xs) 0;
-}
-.podName {
-  font-size: 0.82rem;
-}
-.podMeta {
-  color: var(--muted);
-  font-size: 0.78rem;
-  margin-top: var(--space-xs);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xl);
+  margin-bottom: var(--space-2xl);
 }
 
-/* ── Result board ────────────────────────────────────────────────────────── */
+@media (max-width: 620px) {
+  .podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+}
+
+.podCard {
+  position: relative;
+  padding: var(--space-xs) 0 var(--space-xs) var(--space-lg);
+}
+
+.podBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.5rem;
+  border-radius: 1px;
+  outline: 1px solid rgb(17 20 24 / 0.18);
+}
+
+.podPos {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.podCode {
+  font-stretch: var(--wide);
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: var(--space-xs) 0;
+}
+
+/* The winner carries the weight; second and third step back. */
+.podCard:not(.podTop) .podCode {
+  font-weight: 700;
+}
+
+.podName {
+  font-weight: 600;
+}
+
+.podMeta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* ── Result board ──────────────────────────────────────────────────────── */
+
+.boardWrap {
+  overflow-x: auto;
+}
+
 .board {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
+
 .board th {
   text-align: left;
   color: var(--muted);
   font-weight: 600;
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.3rem 0.6rem;
+  font-size: 0.875rem;
+  padding: 0 var(--space-md) var(--space-sm) 0;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
 }
+
 .board td {
-  padding: 0.5rem 0.6rem;
-  border-top: 1px solid var(--border);
+  padding: 0.5625rem var(--space-md) 0.5625rem 0;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
+  white-space: nowrap;
 }
-.board tbody tr {
-  transition: background 0.12s;
-}
+
 .board tbody tr:hover {
-  background: var(--surface-2);
+  background: var(--surface);
 }
-.rowFocus {
-  background: rgba(225, 6, 0, 0.1) !important;
-  box-shadow: inset 3px 0 0 var(--accent);
+
+.rowFocus,
+.board tbody tr.rowFocus:hover {
+  background: var(--surface);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
+
 .cellPos {
-  width: 2rem;
-  text-align: center;
+  width: 2.5rem;
+  padding-left: var(--space-sm) !important;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+
 .cellDriver {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.625rem;
+  font-weight: 600;
 }
+
 .teamBar {
-  width: 4px;
-  height: 18px;
-  border-radius: 2px;
+  width: 0.3125rem;
+  height: 1.125rem;
+  border-radius: 1px;
   flex: none;
+  outline: 1px solid rgb(17 20 24 / 0.18);
 }
+
 .code {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
   color: var(--muted);
   margin-left: 0.35rem;
 }
+
 .num {
-  text-align: right;
+  text-align: right !important;
   font-variant-numeric: tabular-nums;
 }
+
 .pts {
-  text-align: right;
+  text-align: right !important;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  padding-right: 0 !important;
 }
+
 .sub {
   color: var(--muted);
-  font-size: 0.82rem;
 }
-.gold {
-  color: var(--gold);
-  font-weight: 800;
-}
-.silver {
-  color: var(--silver);
-  font-weight: 800;
-}
+
+/* The podium places: weight, not metal colours. */
+.gold,
+.silver,
 .bronze {
-  color: var(--bronze);
+  color: var(--fg);
   font-weight: 800;
 }
 
-/* ── Driver focus card ───────────────────────────────────────────────────── */
+/* ── Driver focus ──────────────────────────────────────────────────────── */
+
 .focus {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-lg) var(--space-2xl);
   align-items: center;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--surface), var(--bg));
-  padding: var(--space-lg) var(--space-xl);
   margin-bottom: var(--space-xl);
+  padding: var(--space-lg) var(--space-lg) var(--space-lg) calc(var(--space-lg) + 0.5rem);
+  background: var(--surface);
 }
+
+.focusBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.5rem;
+}
+
 .focusName {
-  font-family: var(--font-display);
+  font-stretch: var(--wide);
   font-size: 1.5rem;
   font-weight: 800;
+  line-height: 1.1;
 }
+
 .focusTeam {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.focusStats {
-  display: flex;
-  gap: var(--space-xl);
-}
-.statVal {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.statLabel {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
-/* ── Calendar rail ───────────────────────────────────────────────────────── */
-.rail {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-sm);
-}
-.railItem {
+.focusStats {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  color: inherit;
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    transform 0.1s;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
 }
-.railItem:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
+
+.statVal {
+  font-stretch: var(--wide);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
-.railSelected {
-  border-color: var(--accent);
-  background: rgba(225, 6, 0, 0.1);
-}
-.railPast {
-  opacity: 0.5;
-}
-.railRound {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+
+.statLabel {
+  font-size: 0.875rem;
   color: var(--muted);
 }
+
+/* ── Calendar ──────────────────────────────────────────────────────────── */
+
+.rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 var(--space-xl);
+}
+
+.railItem {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-areas:
+    "round name"
+    "round date";
+  gap: 0 var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+}
+
+.railItem:hover {
+  color: var(--fg);
+  background: var(--surface);
+}
+
+.railSelected {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.railPast .railName {
+  font-weight: 500;
+}
+
+.railRound {
+  grid-area: round;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 .railName {
-  font-weight: 600;
-  font-size: 0.85rem;
+  grid-area: name;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .railDate {
-  font-size: 0.72rem;
+  grid-area: date;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
 .empty {
   color: var(--muted);
-  font-size: 0.9rem;
   padding: var(--space-md) 0;
 }

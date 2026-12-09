@@ -70,9 +70,7 @@ export function SeasonPerformance({ response }: SeasonPerformanceProps): ReactNo
       <header className={styles.head}>
         <div>
           <h2 className={styles.title}>Saison-Performance</h2>
-          <p className={styles.sub}>
-            Wie gut traf das Modell? Vorhersage vs. tatsächliches Podium, pro Rennen.
-          </p>
+          <p className={styles.sub}>Trefferquote und Brier-Score des Modells, Rennen für Rennen.</p>
         </div>
         {races.length > 0 ? (
           <div className={styles.toggle} role="group" aria-label="Metrik wählen">
@@ -129,7 +127,7 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
   const bands = versionBands(points);
 
   return (
-    <div className={styles.chartWrap}>
+    <div className={`screen ${styles.chartWrap}`}>
       <svg
         className={styles.chart}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -143,10 +141,16 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
               x2={WIDTH - PAD.right}
               y1={yFor(v)}
               y2={yFor(v)}
-              stroke="#1f2733"
+              stroke="var(--border)"
               strokeWidth={1}
             />
-            <text x={PAD.left - 8} y={yFor(v) + 4} textAnchor="end" fontSize={11} fill="#6b7686">
+            <text
+              x={PAD.left - 8}
+              y={yFor(v) + 4}
+              textAnchor="end"
+              fontSize={11}
+              fill="var(--muted)"
+            >
               {v.toFixed(1)}
             </text>
           </g>
@@ -160,11 +164,11 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
               x2={b.x}
               y1={PAD.top}
               y2={HEIGHT - PAD.bottom}
-              stroke="#3a4456"
+              stroke="var(--muted)"
               strokeWidth={1}
               strokeDasharray="3 3"
             />
-            <text x={b.x + 3} y={PAD.top + 9} fontSize={9} fill="#8a94a6">
+            <text x={b.x + 3} y={PAD.top + 9} fontSize={9} fill="var(--muted)">
               → v{b.version}
             </text>
           </g>
@@ -176,7 +180,7 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
               <polyline
                 points={polyline(points, (p) => p.yHit)}
                 fill="none"
-                stroke="#4ade80"
+                stroke="var(--pos)"
                 strokeWidth={2}
               />
             ) : null}
@@ -184,7 +188,7 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
               <polyline
                 points={polyline(points, (p) => p.yBrier)}
                 fill="none"
-                stroke="#f59e0b"
+                stroke="var(--warn)"
                 strokeWidth={2}
               />
             ) : null}
@@ -198,7 +202,7 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
                 cx={p.x}
                 cy={p.yHit}
                 r={4}
-                fill="#4ade80"
+                fill="var(--pos)"
                 data-testid="hit-point"
                 style={{ opacity: 1 }}
               >
@@ -211,11 +215,11 @@ function SeasonChart({ races, metric }: { races: RaceEvaluation[]; metric: Metri
               </circle>
             ) : null}
             {showBrier ? (
-              <circle cx={p.x} cy={p.yBrier} r={3.5} fill="#f59e0b" data-testid="brier-point">
+              <circle cx={p.x} cy={p.yBrier} r={3.5} fill="var(--warn)" data-testid="brier-point">
                 <title>{`Runde ${p.race.round}: Brier Score ${p.race.brier_score.toFixed(3)}`}</title>
               </circle>
             ) : null}
-            <text x={p.x} y={HEIGHT - 8} textAnchor="middle" fontSize={11} fill="#6b7686">
+            <text x={p.x} y={HEIGHT - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
               R{p.race.round}
             </text>
           </g>

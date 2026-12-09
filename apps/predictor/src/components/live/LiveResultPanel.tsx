@@ -61,26 +61,24 @@ export function LiveResultPanel({
   const hits = hitCount(rows);
 
   return (
-    <section className={`card ${styles.col8}`}>
+    <section className="card">
       <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>Vorhersage vs. Realität</h2>
+        <h2 className={styles.panelTitle}>Ergebnis gegen Vorhersage</h2>
         {isLive ? (
-          <span className={styles.liveBadge}>● live</span>
+          <span className={styles.liveBadge}>live</span>
         ) : (
-          <span className={styles.panelMeta}>Endergebnis · {hits}/3 getroffen</span>
+          <span className={styles.panelMeta}>Endergebnis, {hits} von 3 getroffen</span>
         )}
       </div>
-      <div className={styles.podium}>
+      <div className={styles.results}>
         {rows.map((r) => (
           <div
             key={r.position}
             className={`${styles.resultRow} ${r.hit ? styles.hit : styles.miss}`}
           >
-            <span className="tnum" style={{ fontWeight: 700 }}>
-              P{r.position}
-            </span>
-            <span style={{ fontWeight: 600 }}>{r.code ?? `#${r.driverNumber ?? "?"}`}</span>
-            <span className={styles.panelMeta}>{r.hit ? "vorhergesagt ✓" : "verpasst"}</span>
+            <span className={styles.resultPos}>P{r.position}</span>
+            <span className={styles.resultCode}>{r.code ?? `#${r.driverNumber ?? "?"}`}</span>
+            <span className={styles.resultNote}>{r.hit ? "vorhergesagt" : "nicht getippt"}</span>
           </div>
         ))}
       </div>

@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./ws-token": "./src/ws-token.ts",
-    "./jolpica": "./src/jolpica-fetch.ts"
+    "./jolpica": "./src/jolpica-fetch.ts",
+    "./base.css": "./src/styles/base.css"
   },
   "scripts": {
     "build": "echo \"shared build placeholder — TS build added in T2\"",

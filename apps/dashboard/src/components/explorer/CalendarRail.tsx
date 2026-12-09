@@ -45,7 +45,7 @@ export function CalendarRail({
               isPast ? styles.railPast : ""
             }`}
           >
-            <span className={styles.railRound}>R{r.round}</span>
+            <span className={styles.railRound}>{r.round}</span>
             <span className={styles.railName}>
               <Flag code={countryToCode(r.country)} title={r.country} size={16} /> {r.name}
             </span>

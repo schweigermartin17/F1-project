@@ -26,10 +26,10 @@ export function GridVsPrediction({ response, grid, standings }: GridVsPrediction
   const top = sortByPodium(response.drivers).slice(0, 6);
 
   return (
-    <section className={`card ${styles.col4}`}>
+    <section className="card">
       <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>Startplatz vs. Vorhersage</h2>
-        <span className={styles.panelMeta}>Top 6</span>
+        <h2 className={styles.panelTitle}>Startplatz und Vorhersage</h2>
+        <span className={styles.panelMeta}>die sechs wahrscheinlichsten</span>
       </div>
       <div className={styles.gvp}>
         {top.map((d) => {
@@ -38,8 +38,11 @@ export function GridVsPrediction({ response, grid, standings }: GridVsPrediction
           return (
             <div key={d.driver_number} className={styles.gvpRow}>
               <span className={`${styles.gvpGrid} tnum`}>{start ? `P${start}` : "—"}</span>
-              <span style={{ color: team.primary, fontWeight: 700 }}>{d.driver_code}</span>
-              <span className="tnum">{Math.round(effectivePodiumProbability(d) * 100)} %</span>
+              <span className={styles.swatch} style={{ background: team.primary }} aria-hidden />
+              <span className={styles.gvpCode}>{d.driver_code}</span>
+              <span className={styles.gvpProb}>
+                {Math.round(effectivePodiumProbability(d) * 100)} %
+              </span>
             </div>
           );
         })}

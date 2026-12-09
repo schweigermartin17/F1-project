@@ -1,376 +1,360 @@
-/* Scoped styling for the season landing (standings, calendar, results). Phase 7:
-   re-skinned to share the predictor hub's design language — all colours/spacing/
-   radius/shadow via @f1/shared tokens (var(--…)), so the dashboard and predictor
-   read as one product. Class names unchanged (logic untouched). */
+/* Start page and season widgets (spec 017). Sections are ruled, not boxed. */
 
 .page {
-  padding: var(--space-2xl) var(--space-lg) 4rem;
-  max-width: 1180px;
-  margin: 0 auto;
-}
-.back {
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background 0.15s;
-}
-.back:hover {
-  color: var(--fg);
-  border-color: var(--accent);
-  background: rgba(225, 6, 0, 0.08);
-}
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1.05;
-  margin: var(--space-lg) 0 var(--space-md);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  background: linear-gradient(96deg, #ffffff 18%, var(--accent-soft) 58%, var(--accent) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.lead {
-  margin: 0;
-  color: var(--muted);
-  max-width: 720px;
-  line-height: 1.6;
+  /* width and padding come from the global `main` rule */
 }
 
-/* ── Next-race hero ── */
-.hero {
-  margin: var(--space-xl) 0;
-  background:
-    radial-gradient(120% 160% at 100% 0%, rgba(225, 6, 0, 0.14), transparent 55%),
-    linear-gradient(180deg, var(--surface), var(--bg));
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-xl);
+.back {
+  font-weight: 600;
+}
+
+/* ── Intro ─────────────────────────────────────────────────────────────── */
+
+.banner {
+  padding: var(--space-xl) 0 var(--space-2xl);
+}
+
+.title {
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.lead {
+  margin: var(--space-lg) 0 0;
+  max-width: 60ch;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-lg) var(--space-2xl);
+  margin: var(--space-xl) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.facts li {
+  display: flex;
+  flex-direction: column;
+}
+
+.facts b {
+  color: var(--fg);
+  font-stretch: var(--wide);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--space-lg) var(--space-xl);
+  margin-top: var(--space-2xl);
+}
+
+.entry {
+  display: block;
+  padding-top: var(--space-md);
+  border-top: 3px solid var(--border-strong);
+  text-decoration: none;
+}
+
+.entry:hover,
+.entry:focus-visible {
+  border-top-color: var(--accent);
+  color: var(--fg);
+}
+
+.entry b {
+  display: block;
+  font-stretch: var(--wide);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.entry:hover b {
+  color: var(--accent);
+}
+
+.entry span {
+  display: block;
+  margin-top: var(--space-xs);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.sectionTitle {
+  margin: var(--space-xl) 0 var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 3px solid var(--border-strong);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  scroll-margin-top: 1rem;
+}
+
+/* ── Next race ─────────────────────────────────────────────────────────── */
+
+.hero {
+  margin: var(--space-xl) 0;
+  padding: var(--space-lg);
+  background: var(--surface);
+  box-shadow: inset 5px 0 0 var(--accent);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-lg) var(--space-xl);
 }
+
 .heroKicker {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent);
+  font-size: 0.875rem;
   font-weight: 700;
+  color: var(--accent);
 }
+
 .heroName {
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-stretch: var(--wide);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 800;
+  line-height: 1.1;
   margin: var(--space-xs) 0;
 }
+
 .heroMeta {
   color: var(--muted);
-  font-size: 0.9rem;
 }
+
 .countdown {
   display: flex;
-  gap: var(--space-md);
+  gap: var(--space-lg);
 }
+
 .countUnit {
-  min-width: 60px;
-  text-align: center;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-sm) var(--space-md);
+  min-width: 2.75rem;
 }
+
 .countNum {
-  font-family: var(--font-display);
-  font-size: 1.7rem;
+  font-stretch: var(--wide);
+  font-size: 1.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+
 .countLabel {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.8125rem;
   color: var(--muted);
-  margin-top: 5px;
+  margin-top: var(--space-xs);
 }
 
-/* ── Grid of cards ── */
+/* ── Sections ──────────────────────────────────────────────────────────── */
+
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-2xl) var(--space-xl);
+  margin-top: var(--space-3xl);
 }
+
 .span2 {
   grid-column: 1 / -1;
 }
-@media (max-width: 780px) {
+
+@media (max-width: 860px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
+
 .card {
-  background: linear-gradient(180deg, var(--surface), var(--bg));
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-xl);
-}
-.cardHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border);
-}
-.cardTitle {
-  font-family: var(--font-display);
-  margin: 0;
-  font-size: 1.1rem;
-  letter-spacing: 0.01em;
-}
-.cardMeta {
-  color: var(--muted);
-  font-size: 0.78rem;
+  border-top: 3px solid var(--border-strong);
+  padding-top: var(--space-md);
+  margin-top: var(--space-3xl);
+  min-width: 0;
 }
 
-/* ── Tables ── */
+.grid > .card {
+  margin-top: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.cardTitle {
+  margin: 0;
+}
+
+.cardMeta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+
 .table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
+
 .table th {
   text-align: left;
   color: var(--muted);
   font-weight: 600;
-  padding: 0.3rem 0.5rem;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+  padding: 0 var(--space-sm) var(--space-sm) 0;
+  border-bottom: 1px solid var(--border-strong);
 }
+
 .table td {
-  padding: 0.55rem 0.5rem;
-  border-top: 1px solid var(--border);
+  padding: 0.5625rem var(--space-sm) 0.5625rem 0;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
+  white-space: nowrap;
 }
-.table tbody tr {
-  transition: background 0.12s;
-}
+
 .table tbody tr:hover {
-  background: var(--surface-2);
+  background: var(--surface);
 }
-.rowFocus {
-  background: rgba(225, 6, 0, 0.1);
-  box-shadow: inset 3px 0 0 var(--accent);
+
+.rowFocus,
+.table tbody tr.rowFocus:hover {
+  background: var(--surface);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
-.pos {
-  color: var(--muted);
-  width: 1.8rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
+
+.pos,
 .leaderPos {
-  width: 1.8rem;
-  text-align: center;
-  color: var(--bg);
-  font-weight: 800;
+  width: 2.25rem;
   font-variant-numeric: tabular-nums;
-  background: var(--gold);
-  border-radius: var(--radius-sm);
+  color: var(--muted);
+  padding-left: var(--space-sm) !important;
 }
+
+.leaderPos {
+  color: var(--fg);
+  font-weight: 800;
+}
+
 .name {
   font-weight: 600;
 }
+
 .code {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
   margin-left: 0.4rem;
-  font-family: var(--font-mono);
 }
+
 .sub {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
+
 .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.pts {
-  text-align: right;
-  font-weight: 700;
+  text-align: right !important;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Calendar ── */
+.pts {
+  text-align: right !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding-right: 0 !important;
+}
+
+/* ── Calendar list ─────────────────────────────────────────────────────── */
+
 .calList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.15rem 0.75rem;
+  gap: 0 var(--space-xl);
 }
+
 @media (max-width: 560px) {
   .calList {
     grid-template-columns: 1fr;
   }
 }
+
 .calRow {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.86rem;
-  border: 1px solid transparent;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--border);
 }
+
 .calRound {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   width: 2rem;
-  font-size: 0.78rem;
-  font-family: var(--font-mono);
 }
+
 .calName {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 600;
 }
+
 .calDate {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+
 .calPast {
-  opacity: 0.4;
+  color: var(--muted);
 }
+
+.calPast .calName {
+  font-weight: 400;
+}
+
 .calNext {
-  background: rgba(225, 6, 0, 0.09);
-  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
+  padding-left: var(--space-md);
 }
+
 .nextTag {
-  display: inline-block;
-  margin-left: 0.5rem;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  font-size: 0.6rem;
+  margin-left: var(--space-sm);
+  font-size: 0.8125rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: rgba(225, 6, 0, 0.18);
-  color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .fallback {
   color: var(--muted);
-  font-size: 0.88rem;
   padding: var(--space-sm) 0;
 }
+
 .footer {
-  margin: var(--space-2xl) 0 0;
+  margin: var(--space-3xl) 0 0;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.8rem;
-  text-align: center;
-}
-.footer a {
-  color: var(--accent);
+  font-size: 0.875rem;
 }
 
-/* ── Hero banner (Unsplash photo + overlay + checkered edge) ── */
-.banner {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  margin-bottom: var(--space-xl);
-  box-shadow: var(--shadow-card);
-}
-.bannerImg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
-  opacity: 0.5;
-}
-.bannerInner {
-  position: relative;
-  padding: var(--space-xl) var(--space-xl) 2.2rem;
-  background: linear-gradient(115deg, rgba(10, 14, 20, 0.96) 30%, rgba(10, 14, 20, 0.55) 100%);
-}
-
-/* Project intro on the start page (what this is, where to go) */
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.75rem;
-  margin: 1.25rem 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-.facts b {
-  margin-right: 0.35rem;
-  color: var(--fg);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-.entries {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-.entry {
-  display: block;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgb(10 14 20 / 0.72);
-  backdrop-filter: blur(6px);
-  color: var(--fg);
-  text-decoration: none;
-  transition:
-    border-color 0.2s,
-    transform 0.2s;
-}
-.entry:hover,
-.entry:focus-visible {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-.entry b {
-  display: block;
-  font-size: 1.02rem;
-}
-.entry span {
-  display: block;
-  margin-top: 0.3rem;
-  color: var(--muted);
-  font-size: 0.86rem;
-  line-height: 1.4;
-}
-.sectionTitle {
-  margin: 2rem 0 0.75rem;
-  font-size: 1.35rem;
-  scroll-margin-top: 1rem;
+/* Wide tables scroll inside their section instead of pushing the page sideways. */
+.card {
+  overflow-x: auto;
 }
