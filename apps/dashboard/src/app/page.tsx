@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CheckeredStrip } from "../components/art/RaceArt";
 import { CalendarRail } from "../components/explorer/CalendarRail";
 import { DriverFocusCard } from "../components/explorer/DriverFocusCard";
 import explorer from "../components/explorer/explorer.module.css";
@@ -17,6 +16,7 @@ import {
   DriverStandingsCard,
   NextRaceHero,
 } from "../components/season/SeasonWidgets";
+import { SiteHeader } from "../components/SiteHeader";
 import { buildDriverFocus, resolveSelection, SESSION_OPTIONS, sessionLabel } from "../lib/explorer";
 import {
   getConstructorStandings,
@@ -28,7 +28,6 @@ import {
   type QualiRow,
   type RaceResultRow,
 } from "../lib/f1-api";
-import { PHOTOS, unsplash } from "../lib/images";
 import { type FastLapRow, getMeetingSessions, getPracticeFastestLaps } from "../lib/openf1";
 import type { PitStopRecord } from "../lib/race-analysis";
 import { getLapChart, getPitStops, type LapChart } from "../lib/race-progression";
@@ -117,133 +116,133 @@ export default async function HomePage({
   const focus = sel.driver ? buildDriverFocus(sel.driver, drivers, raceRows) : null;
 
   return (
-    <main className={seasonStyles.page}>
-      <header className={seasonStyles.banner}>
-        <img
-          className={seasonStyles.bannerImg}
-          src={unsplash(PHOTOS.carHero, 1600, 65)}
-          alt=""
-          aria-hidden
-        />
-        <div className={seasonStyles.bannerInner}>
-          <h1 className={seasonStyles.title}>F1 Race Intelligence</h1>
-          <p className={seasonStyles.lead}>
-            Zwei Systeme auf einer gemeinsamen AWS-Pipeline. Das eine sammelt nach jeder Session die
-            Renndaten ein und wertet sie aus. Das andere sagt vor dem Start das Podium vorher,
-            begründet seine Prognose und vergleicht sie nach dem Rennen mit dem Ergebnis.
-          </p>
-          <ul className={seasonStyles.facts}>
-            <li>
-              <b>2</b> Systeme, eine Pipeline
-            </li>
-            <li>
-              <b>10</b> Lambdas, alles als Code
-            </li>
-            <li>
-              <b>über 500</b> automatische Tests
-            </li>
-            <li>
-              <b>rund 1 €</b> Betrieb im Monat
-            </li>
-          </ul>
-          <nav className={seasonStyles.entries} aria-label="Bereiche">
-            <a href="#saison" className={seasonStyles.entry}>
-              <b>Saison 2026</b>
-              <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
-            </a>
-            <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
-              <b>Podium-Vorhersage</b>
-              <span>Was das Modell vor dem Start erwartet hat und wie oft es richtig lag.</span>
-            </a>
-            <Link href="/live" className={seasonStyles.entry}>
-              <b>Live-Dashboard</b>
-              <span>Abstände und Positionen einer Session, mit Wiedergabe aus dem Archiv.</span>
-            </Link>
-            <Link href="/architecture" className={seasonStyles.entry}>
-              <b>Architektur</b>
-              <span>
-                Wie die Daten vom Feed bis in den Browser fließen und was das Modell lernt.
-              </span>
-            </Link>
-          </nav>
-        </div>
-        <CheckeredStrip height={12} />
-      </header>
+    <>
+      <SiteHeader current="season" />
+      <main className={seasonStyles.page}>
+        <header className={seasonStyles.banner}>
+          <div>
+            <h1 className={seasonStyles.title}>F1 Race Intelligence</h1>
+            <p className={seasonStyles.lead}>
+              Zwei Systeme auf einer gemeinsamen AWS-Pipeline. Das eine sammelt nach jeder Session
+              die Renndaten ein und wertet sie aus. Das andere sagt vor dem Start das Podium vorher,
+              begründet seine Prognose und vergleicht sie nach dem Rennen mit dem Ergebnis.
+            </p>
+            <ul className={seasonStyles.facts}>
+              <li>
+                <b>2</b> Systeme, eine Pipeline
+              </li>
+              <li>
+                <b>10</b> Lambdas, alles als Code
+              </li>
+              <li>
+                <b>über 500</b> automatische Tests
+              </li>
+              <li>
+                <b>rund 1 €</b> Betrieb im Monat
+              </li>
+            </ul>
+            <nav className={seasonStyles.entries} aria-label="Bereiche">
+              <a href="#saison" className={seasonStyles.entry}>
+                <b>Saison 2026</b>
+                <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
+              </a>
+              <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
+                <b>Podium-Vorhersage</b>
+                <span>Was das Modell vor dem Start erwartet hat und wie oft es richtig lag.</span>
+              </a>
+              <Link href="/live" className={seasonStyles.entry}>
+                <b>Live-Dashboard</b>
+                <span>Abstände und Positionen einer Session, mit Wiedergabe aus dem Archiv.</span>
+              </Link>
+              <Link href="/architecture" className={seasonStyles.entry}>
+                <b>Architektur</b>
+                <span>
+                  Wie die Daten vom Feed bis in den Browser fließen und was das Modell lernt.
+                </span>
+              </Link>
+            </nav>
+          </div>
+        </header>
 
-      <h2 id="saison" className={seasonStyles.sectionTitle}>
-        Saison 2026
-      </h2>
-      <ExplorerBar
-        races={schedule ?? []}
-        drivers={drivers ?? []}
-        round={sel.round}
-        session={sel.session}
-        driver={sel.driver}
-      />
-
-      <NextRaceHero race={nextRace} />
-
-      <DriverFocusCard focus={focus} raceName={sel.race?.name ?? "Rennen"} />
-
-      <Card
-        title={
-          sel.race ? `${sel.race.name} · ${sessionLabel(sel.session)}` : sessionLabel(sel.session)
-        }
-        meta={sel.race ? `Runde ${sel.round}` : undefined}
-      >
-        <PodiumStrip entries={podium} />
-        <ResultBoard
+        <h2 id="saison" className={seasonStyles.sectionTitle}>
+          Saison 2026
+        </h2>
+        <ExplorerBar
+          races={schedule ?? []}
+          drivers={drivers ?? []}
+          round={sel.round}
           session={sel.session}
-          race={raceRows}
-          quali={quali}
-          practice={practice}
-          focusDriver={sel.driver}
+          driver={sel.driver}
         />
-      </Card>
 
-      {showProgression ? (
-        <RaceProgressionPanel
-          chart={lapChart}
-          pitStops={pitStops}
-          results={raceRows}
-          focusCode={sel.driver}
-          raceName={sel.race?.name ?? "dieses Rennen"}
-        />
-      ) : null}
+        <NextRaceHero race={nextRace} />
 
-      <div className={seasonStyles.grid} style={{ marginTop: "1.25rem" }}>
-        <DriverStandingsCard rows={drivers} focusDriver={sel.driver} />
-        <ConstructorStandingsCard rows={constructors} />
-      </div>
+        <DriverFocusCard focus={focus} raceName={sel.race?.name ?? "Rennen"} />
 
-      <div style={{ marginTop: "1.25rem" }}>
-        <Card title="Saisonkalender" meta={schedule ? `${schedule.length} Rennen` : undefined} wide>
-          {schedule ? (
-            <CalendarRail
-              races={schedule}
-              selectedRound={sel.round}
-              nextRound={nextRace?.round ?? null}
-              session={sel.session}
-              driver={sel.driver}
-            />
-          ) : (
-            <p className={explorer.empty}>Kalender nicht verfügbar.</p>
-          )}
+        <Card
+          title={
+            sel.race ? `${sel.race.name}, ${sessionLabel(sel.session)}` : sessionLabel(sel.session)
+          }
+          meta={sel.race ? `Runde ${sel.round}` : undefined}
+        >
+          <PodiumStrip entries={podium} />
+          <ResultBoard
+            session={sel.session}
+            race={raceRows}
+            quali={quali}
+            practice={practice}
+            focusDriver={sel.driver}
+          />
         </Card>
-      </div>
 
-      <footer className={seasonStyles.footer}>
-        Daten:{" "}
-        <a href="https://jolpi.ca/" target="_blank" rel="noreferrer">
-          Jolpica-F1
-        </a>{" "}
-        +{" "}
-        <a href="https://openf1.org/" target="_blank" rel="noreferrer">
-          OpenF1
-        </a>{" "}
-        (frei) · server-seitig gecacht.
-      </footer>
-    </main>
+        {showProgression ? (
+          <RaceProgressionPanel
+            chart={lapChart}
+            pitStops={pitStops}
+            results={raceRows}
+            focusCode={sel.driver}
+            raceName={sel.race?.name ?? "dieses Rennen"}
+          />
+        ) : null}
+
+        <div className={seasonStyles.grid}>
+          <DriverStandingsCard rows={drivers} focusDriver={sel.driver} />
+          <ConstructorStandingsCard rows={constructors} />
+        </div>
+
+        <div>
+          <Card
+            title="Saisonkalender"
+            meta={schedule ? `${schedule.length} Rennen` : undefined}
+            wide
+          >
+            {schedule ? (
+              <CalendarRail
+                races={schedule}
+                selectedRound={sel.round}
+                nextRound={nextRace?.round ?? null}
+                session={sel.session}
+                driver={sel.driver}
+              />
+            ) : (
+              <p className={explorer.empty}>Kalender nicht verfügbar.</p>
+            )}
+          </Card>
+        </div>
+
+        <footer className={seasonStyles.footer}>
+          Daten:{" "}
+          <a href="https://jolpi.ca/" target="_blank" rel="noreferrer">
+            Jolpica-F1
+          </a>{" "}
+          +{" "}
+          <a href="https://openf1.org/" target="_blank" rel="noreferrer">
+            OpenF1
+          </a>{" "}
+          (frei), serverseitig zwischengespeichert.
+        </footer>
+      </main>
+    </>
   );
 }
 

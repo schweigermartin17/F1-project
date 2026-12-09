@@ -34,7 +34,7 @@ export function CircuitMap({ path, circuitName, accent = "#e10600" }: CircuitMap
             <path className={styles.trackPath} d={path.d} />
             <path className={styles.trackPathInner} d={path.d} style={{ stroke: accent }} />
             {/* Start/finish marker. */}
-            <circle cx={path.start.x} cy={path.start.y} r={2.4} fill="#fff" />
+            <circle className={styles.startDot} cx={path.start.x} cy={path.start.y} r={2.4} />
             {/* Animated lap dot. */}
             <circle className={styles.lapDot} r={2}>
               <animateMotion dur="6s" repeatCount="indefinite" path={path.d} rotate="auto" />

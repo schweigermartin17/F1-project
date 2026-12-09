@@ -27,7 +27,7 @@ export function Flag({
         borderRadius: 2,
         objectFit: "cover",
         verticalAlign: "middle",
-        boxShadow: "0 0 0 1px rgba(255,255,255,0.1)",
+        boxShadow: "0 0 0 1px var(--border)",
         flex: "none",
       }}
     />

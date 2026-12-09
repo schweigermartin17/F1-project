@@ -13,6 +13,7 @@ import { ConnectionStatus } from "./ConnectionStatus";
 import { GapChart } from "./GapChart";
 import styles from "./live.module.css";
 import { ReplayControls } from "./ReplayControls";
+import { SiteHeader } from "./SiteHeader";
 import { TimingTower } from "./TimingTower";
 import { WeatherStrip } from "./WeatherStrip";
 
@@ -50,47 +51,42 @@ export function Dashboard({ sessions }: DashboardProps): ReactNode {
   const empty = ordered.length === 0;
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <h1 className={styles.title}>F1 Live Dashboard</h1>
-          <Link href="/" className={styles.navLink}>
-            ← Start
-          </Link>
-          <Link href="/architecture" className={styles.navLink}>
-            Architektur →
-          </Link>
-        </div>
-        <ConnectionStatus status={connection} mode={mode} />
-      </header>
+    <>
+      <SiteHeader current="live" />
+      <main className={styles.page}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>Live-Dashboard</h1>
+          <ConnectionStatus status={connection} mode={mode} />
+        </header>
 
-      <WeatherStrip weather={weather} />
+        <WeatherStrip weather={weather} />
 
-      <ReplayControls
-        mode={mode}
-        noLiveSession={noLiveSession}
-        sessions={sessions}
-        onStart={controls.startReplay}
-        onStop={controls.stopReplay}
-      />
-
-      {empty ? (
-        <NoSessionState
+        <ReplayControls
+          mode={mode}
+          noLiveSession={noLiveSession}
           sessions={sessions}
-          replayPending={mode === "replay"}
           onStart={controls.startReplay}
+          onStop={controls.stopReplay}
         />
-      ) : (
-        <div className={styles.grid}>
-          <Card title="Timing">
-            <TimingTower drivers={ordered} />
-          </Card>
-          <Card title="Gap to leader">
-            <GapChart bars={bars} />
-          </Card>
-        </div>
-      )}
-    </main>
+
+        {empty ? (
+          <NoSessionState
+            sessions={sessions}
+            replayPending={mode === "replay"}
+            onStart={controls.startReplay}
+          />
+        ) : (
+          <div className={styles.grid}>
+            <Card title="Timing">
+              <TimingTower drivers={ordered} />
+            </Card>
+            <Card title="Gap to leader">
+              <GapChart bars={bars} />
+            </Card>
+          </div>
+        )}
+      </main>
+    </>
   );
 }
 
@@ -166,7 +162,7 @@ function NoSessionState({
       )}
       <div className={styles.offlineFooter}>
         <Link href="/" className={styles.navLink}>
-          Zum Season Explorer →
+          Zur Saison
         </Link>
       </div>
     </section>

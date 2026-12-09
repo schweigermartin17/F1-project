@@ -13,12 +13,7 @@ export function TechStack(): ReactNode {
           className={styles.techCard}
           style={{ "--cardAccent": cat.accent } as CSSProperties}
         >
-          <div className={styles.techHead}>
-            <span className={styles.techIcon} aria-hidden>
-              {cat.icon}
-            </span>
-            <h3 className={styles.techTitle}>{cat.title}</h3>
-          </div>
+          <h3 className={styles.techTitle}>{cat.title}</h3>
           <ul className={styles.techList}>
             {cat.items.map((it) => (
               <li key={it.name}>

@@ -45,9 +45,9 @@ export function BaselineComparison({
   const baselineHits = hitCount(diffPredictionVsActual(baselineTop3, finalTop3));
 
   return (
-    <section className={`card ${styles.col4}`}>
+    <section className="card">
       <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>Modell vs. Baseline</h2>
+        <h2 className={styles.panelTitle}>Modell gegen Startaufstellung</h2>
         <span className={styles.panelMeta}>Treffer im Podium</span>
       </div>
 
@@ -71,7 +71,7 @@ function Row({ label, codes, hits }: { label: string; codes: string[]; hits: num
   return (
     <div className={styles.baselineRow}>
       <span className={styles.baselineLabel}>{label}</span>
-      <span className={styles.baselineCodes}>{codes.join(" · ")}</span>
+      <span className={styles.baselineCodes}>{codes.join(", ")}</span>
       <span className={`${styles.baselineHits} tnum`}>{hits} von 3</span>
     </div>
   );

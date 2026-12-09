@@ -13,8 +13,6 @@ import type { DriverStanding } from "../../lib/standings-api";
 import styles from "../hub.module.css";
 import { ShapWaterfall } from "./ShapWaterfall";
 
-const MEDALS = ["🥇", "🥈", "🥉"];
-
 function pct(p: number): string {
   return `${Math.round(p * 100)} %`;
 }
@@ -69,10 +67,10 @@ export function PodiumBoard({
   const formIsCurrent = provenance !== null && Number(provenance.historyThrough) >= raceSeason;
 
   return (
-    <section className={`card ${styles.col8}`}>
+    <section className={`card screen ${styles.col8} ${styles.tower}`}>
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle}>Podiums-Vorhersage</h2>
-        <span className={styles.panelMeta}>Modell v{response.model_version}</span>
+        <span className={styles.panelMeta}>Modell {response.model_version}</span>
       </div>
       <div className={styles.podium}>
         {drivers.map((d, i) => {
@@ -82,7 +80,10 @@ export function PodiumBoard({
           // raw model output otherwise — one number for bar, label and order.
           const probability = effectivePodiumProbability(d);
           return (
-            <div key={d.driver_number} className={styles.driver}>
+            <div
+              key={d.driver_number}
+              className={i < 3 ? styles.driver : `${styles.driver} ${styles.driverRest}`}
+            >
               <button
                 type="button"
                 className={styles.driverBtn}
@@ -92,29 +93,22 @@ export function PodiumBoard({
                 <span className={styles.teamBar} style={{ background: team.primary }} aria-hidden />
                 <span
                   className={styles.driverFill}
-                  style={{
-                    width: `${Math.round(probability * 100)}%`,
-                    background: `linear-gradient(90deg, ${team.primary}, ${team.accent})`,
-                  }}
+                  style={{ width: `${Math.round(probability * 100)}%`, background: team.primary }}
                   aria-hidden
                 />
-                <span className={styles.rank}>{MEDALS[i] ?? i + 1}</span>
-                <span>
+                <span className={i < 3 ? `${styles.rank} ${styles.rankTop}` : styles.rank}>
+                  {i + 1}
+                </span>
+                <span className={styles.driverName}>
                   <span className={styles.driverCode}>{d.driver_code}</span>{" "}
                   <span className={styles.driverTeam}>
                     {standings?.find((s) => s.code === d.driver_code)?.constructor ?? ""}
                   </span>
                 </span>
-                {d.explanation ? (
-                  <span className={styles.cacheBadge} title="Begründung aus Cache">
-                    🅒
-                  </span>
-                ) : (
-                  <span />
-                )}
                 <span className={`${styles.prob} tnum`} data-testid="podium-prob">
                   {pct(probability)}
                 </span>
+                <span className={styles.chevron} aria-hidden />
               </button>
 
               {isOpen ? (

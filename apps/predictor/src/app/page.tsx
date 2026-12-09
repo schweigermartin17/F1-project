@@ -1,7 +1,6 @@
 import { isSessionActive, type Session } from "@f1/shared";
 import type { ReactNode } from "react";
 
-import { Flag } from "../components/Flag";
 import { TrackHistory } from "../components/history/TrackHistory";
 import hub from "../components/hub.module.css";
 import { LiveResultPanel } from "../components/live/LiveResultPanel";
@@ -86,14 +85,14 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
     (predictions?.drivers ?? []).map((d) => [d.driver_number, d.driver_code]),
   );
   // Accent the track map with the predicted leader's team colour.
-  const leaderTeamAccent = "#e10600";
+  const leaderTeamAccent = "var(--accent)";
 
   return (
     <main>
       {DEMO ? (
-        <p className={hub.kicker} style={{ textAlign: "center", marginBottom: "1rem" }}>
-          Demo-Vorhersage — keine Read-API konfiguriert (Wetter, Kalender, Strecke und Historie sind
-          live)
+        <p className={hub.notice}>
+          Beispiel-Vorhersage: Es ist keine Vorhersage-API eingerichtet. Wetter, Kalender, Strecke
+          und Historie sind echt.
         </p>
       ) : null}
 
@@ -107,10 +106,6 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
       />
 
       <div className={hub.grid}>
-        <CircuitMap path={circuitPath} circuitName={race.circuit} accent={leaderTeamAccent} />
-        <SessionTimeline sessions={sessions} race={race} now={now} />
-        <WeatherPanel forecast={forecast} />
-
         <PodiumBoard
           key={race.round}
           response={predictions}
@@ -118,16 +113,22 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
           raceDate={race.date}
           standings={standings}
         />
-        <GridVsPrediction response={predictions} grid={grid} standings={standings} />
+        <div className={hub.aside}>
+          <LiveResultPanel
+            predictedTop3={predictedTop3}
+            numberToCode={numberToCode}
+            finalTop3={finalTop3}
+            liveSessionKey={liveSessionKey}
+          />
+          {/* AC-8: purely derived from data already fetched above — no new request. */}
+          <BaselineComparison predictedTop3={predictedTop3} grid={grid} finalTop3={finalTop3} />
+          <GridVsPrediction response={predictions} grid={grid} standings={standings} />
+        </div>
 
-        <LiveResultPanel
-          predictedTop3={predictedTop3}
-          numberToCode={numberToCode}
-          finalTop3={finalTop3}
-          liveSessionKey={liveSessionKey}
-        />
-        {/* AC-8: purely derived from data already fetched above — no new request. */}
-        <BaselineComparison predictedTop3={predictedTop3} grid={grid} finalTop3={finalTop3} />
+        <CircuitMap path={circuitPath} circuitName={race.circuit} accent={leaderTeamAccent} />
+        <SessionTimeline sessions={sessions} race={race} now={now} />
+        <WeatherPanel forecast={forecast} />
+
         <StandingsMini rows={standings} />
 
         <TrackHistory winners={winners} />
@@ -238,10 +239,6 @@ function EmptyShell(): ReactNode {
     <main>
       <section className={`card ${hub.header}`}>
         <div className={hub.headerLeft}>
-          <span className={hub.kicker}>
-            <Flag code={null} />
-            Rennwochenende
-          </span>
           <h1 className={hub.raceName}>Kein Rennen gefunden</h1>
           <p className={hub.raceMeta}>
             Der Saisonkalender ist gerade nicht erreichbar — bitte später erneut laden.
