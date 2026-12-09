@@ -18,6 +18,7 @@ from typing import Any
 
 import pandas as pd
 
+from f1pred import openf1
 from f1pred.data import RACE_COLUMNS
 from f1pred.explain import one_prediction_shap
 from f1pred.features import build_features
@@ -260,6 +261,12 @@ def build_race_features(
         columns=RACE_COLUMNS,
     )
 
+    # A team the history does not know has no form, and its first driver is dropped below.
+    # Usually that is a spelling difference between sources, not a new team, so say it loudly.
+    unknown = set(target["constructor"]) - set(history["constructor"].astype(str))
+    for constructor in sorted(unknown):
+        logger.warning("constructor %r is not in the history: its form is unknown", constructor)
+
     combined = pd.concat([history.loc[:, RACE_COLUMNS], target], ignore_index=True)
     feats = build_features(combined)
     target_feats = feats[(feats["year"] == year) & (feats["round"] == round_number)]
@@ -277,44 +284,10 @@ def build_race_features(
 
 # ─── Wet qualifying, with a fallback when FastF1 has no timing data (spec 014) ─
 
-OPENF1_BASE = "https://api.openf1.org/v1"
 
-FetchJson = Callable[[str], Any]
-
-
-def _openf1_json(url: str) -> Any:
-    """GET a JSON document from OpenF1 (stdlib only, short timeout)."""
-    import json  # noqa: PLC0415
-    from urllib.request import Request, urlopen  # noqa: PLC0415
-
-    req = Request(url, headers={"Accept": "application/json"})  # noqa: S310 — fixed https host
-    with urlopen(req, timeout=10) as res:  # noqa: S310
-        return json.loads(res.read().decode("utf-8"))
-
-
-def _openf1_quali_was_wet(race_date: str, fetch_json: FetchJson) -> bool | None:
-    """Rain during the qualifying in the three days up to `race_date`, from OpenF1.
-    None when the session or its weather cannot be found."""
-    from datetime import date, timedelta  # noqa: PLC0415
-
-    race_day = date.fromisoformat(race_date)
-    start = (race_day - timedelta(days=3)).isoformat()
-    sessions = fetch_json(
-        f"{OPENF1_BASE}/sessions?year={race_day.year}&session_name=Qualifying"
-        f"&date_start%3E={start}&date_start%3C={race_date}T23:59:59"
-    )
-    if not isinstance(sessions, list) or not sessions:
-        return None
-    session_key = sessions[-1].get("session_key")
-    if session_key is None:
-        return None
-    weather = fetch_json(f"{OPENF1_BASE}/weather?session_key={session_key}")
-    if not isinstance(weather, list) or not weather:
-        return None
-    return any(bool(w.get("rainfall")) for w in weather if isinstance(w, dict))
-
-
-def quali_was_wet(quali: Any, race_date: str, fetch_json: FetchJson = _openf1_json) -> bool:
+def quali_was_wet(
+    quali: Any, race_date: str, fetch_json: openf1.FetchJson = openf1.fetch_json
+) -> bool:
     """Whether it rained during qualifying.
 
     FastF1's weather comes from the live-timing archive. When that archive has no data for the
@@ -330,7 +303,7 @@ def quali_was_wet(quali: Any, race_date: str, fetch_json: FetchJson = _openf1_js
     except Exception as exc:  # noqa: BLE001 — FastF1 raises its own error types here
         logger.warning("FastF1 has no weather for the %s qualifying: %s", race_date, exc)
     try:
-        wet = _openf1_quali_was_wet(race_date, fetch_json)
+        wet = openf1.session_was_wet(race_date, "Qualifying", fetch_json)
     except Exception as exc:  # noqa: BLE001 — network or shape failure, handled below
         logger.warning("OpenF1 weather lookup failed for the %s qualifying: %s", race_date, exc)
         wet = None
@@ -359,6 +332,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
         _quali_segment_reached,
         _quali_teammate_gap,
         _to_int,
+        canonical_constructor,
         loaded,
     )
 
@@ -390,7 +364,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
                 "driver_number": _to_int(r.get("DriverNumber")),
                 "driver_code": code,
                 "driver": code,
-                "constructor": team,
+                "constructor": canonical_constructor(team, year),
                 "circuit": circuit,
                 "grid_position": _to_int(r.get("Position")),  # quali classification
                 "quali_gap_to_pole_s": _quali_gap_seconds(quali, code, pole_time),
@@ -406,16 +380,23 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
     return pd.DataFrame(rows, columns=QUALI_COLUMNS)
 
 
-def fastf1_load_practice(race_date: str, round_number: int) -> pd.DataFrame | None:
-    """Load the upcoming weekend's FP1–FP3 practice features as a
-    PRACTICE_FEATURE_COLUMNS frame (the `LoadPractice` the lambda injects).
-    Reuses data._practice_features_by_driver (Const. III). Rate limits propagate
-    (R-1 backoff); None if no driver ran. Not exercised in CI."""
-    from f1pred.data import _practice_features_by_driver  # noqa: PLC0415
-
-    year = int(race_date[:4])
-    by_driver = _practice_features_by_driver(year, round_number)
+def load_practice(
+    race_date: str, round_number: int, fetch_json: openf1.FetchJson = openf1.fetch_json
+) -> pd.DataFrame | None:
+    """Load the upcoming weekend's FP1–FP3 practice features as a PRACTICE_FEATURE_COLUMNS frame
+    (the `LoadPractice` the lambda injects). OpenF1 first; FastF1's archive, which stopped
+    delivering laps in autumn 2026, only as a fallback (spec 016). None if no driver ran."""
+    by_driver: dict[str, dict[str, float | None]] = {}
+    try:
+        by_driver = openf1.practice_features(race_date, fetch_json)
+    except Exception as exc:  # noqa: BLE001 — network or shape failure, try FastF1
+        logger.warning("OpenF1 practice lookup failed for %s: %s", race_date, exc)
     if not by_driver:
+        from f1pred.data import _practice_features_by_driver  # noqa: PLC0415
+
+        by_driver = _practice_features_by_driver(int(race_date[:4]), round_number)
+    if not by_driver:
+        logger.warning("no practice data for %s round %s", race_date, round_number)
         return None
     rows = [
         {

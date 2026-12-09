@@ -49,6 +49,24 @@ def loaded(session: Any, attr: str) -> Any:
         return None
 
 
+#: Team names as Jolpica/Ergast spells them → the names the history uses (those of the timing
+#: feed). FastF1 took `TeamName` from the timing feed while that existed and falls back to the
+#: Ergast spelling since; without this mapping a team splits in two and its form is lost.
+_ERGAST_CONSTRUCTORS = {
+    "Red Bull": "Red Bull Racing",
+    "Alpine F1 Team": "Alpine",
+    "Cadillac F1 Team": "Cadillac",
+    "Sauber": "Kick Sauber",
+}
+
+
+def canonical_constructor(name: str, year: int) -> str:
+    """The history's name for a team, whichever source spelled it (spec 016)."""
+    if name == "RB F1 Team":
+        return "RB" if year <= 2024 else "Racing Bulls"
+    return _ERGAST_CONSTRUCTORS.get(name, name)
+
+
 RACE_COLUMNS = [
     "year",
     "round",
@@ -132,8 +150,8 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
 
     qres = loaded(quali, "results")
     pole_time = qres["Q3"].dropna().min() if qres is not None else None
-    weather = loaded(race, "weather_data")
-    is_wet = bool(weather is not None and "Rainfall" in weather and weather["Rainfall"].any())
+    race_date = _event_date(race)
+    is_wet = race_was_wet(race, race_date)
     circuit = str(race.event["EventName"])
 
     # Quali classification position per driver (for the grid-delta) and the
@@ -143,7 +161,7 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
         if qres is not None
         else {}
     )
-    practice = _practice_features_by_driver(year, rnd)
+    practice = _practice_features_by_driver(year, rnd, race_date)
 
     rows = []
     for _, r in results.iterrows():
@@ -155,7 +173,7 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
                 "year": year,
                 "round": rnd,
                 "driver": abbr,
-                "constructor": team,
+                "constructor": canonical_constructor(team, year),
                 "circuit": circuit,
                 "grid_position": _to_int(r.get("GridPosition")),
                 "quali_gap_to_pole_s": _quali_gap_seconds(quali, abbr, pole_time),
@@ -221,16 +239,17 @@ def _load_practice_session_laps(
     return _normalize_practice_laps(loaded(session, "laps"), stint_offset)
 
 
-def _practice_features_by_driver(year: int, rnd: int) -> dict[str, dict[str, float | None]]:
-    """Per-driver practice features (D-4): pace from FP2+FP3, laps count from
-    FP1–FP3. Stint offsets keep per-session stints from merging."""
-    fp1 = _load_practice_session_laps(year, rnd, "FP1", 0)
-    fp2 = _load_practice_session_laps(year, rnd, "FP2", 1000)
-    fp3 = _load_practice_session_laps(year, rnd, "FP3", 2000)
-    pace_laps = pd.concat([fp2, fp3], ignore_index=True)
-    all_laps = pd.concat([fp1, fp2, fp3], ignore_index=True)
-    if all_laps.empty:
+def practice_features_from_laps(
+    fp1: pd.DataFrame, fp2: pd.DataFrame, fp3: pd.DataFrame
+) -> dict[str, dict[str, float | None]]:
+    """Per-driver practice features (D-4) from three `PRACTICE_LAP_COLUMNS` frames: pace from
+    FP2+FP3, laps count from FP1–FP3. Source-agnostic, used for FastF1 and OpenF1 laps alike."""
+    frames = [f for f in (fp1, fp2, fp3) if not f.empty]
+    if not frames:
         return {}
+    pace_frames = [f for f in (fp2, fp3) if not f.empty]
+    all_laps = pd.concat(frames, ignore_index=True)
+    pace_laps = pd.concat(pace_frames, ignore_index=True) if pace_frames else all_laps.iloc[0:0]
     return {
         code: {
             "practice_best_pace_gap_s": _practice_best_pace_gap(pace_laps, code),
@@ -239,6 +258,56 @@ def _practice_features_by_driver(year: int, rnd: int) -> dict[str, dict[str, flo
         }
         for code in (str(c) for c in all_laps["driver_code"].unique())
     }
+
+
+def _practice_features_by_driver(
+    year: int, rnd: int, race_date: str | None = None
+) -> dict[str, dict[str, float | None]]:
+    """Per-driver practice features of one weekend. FastF1 first (seasons in the local cache),
+    OpenF1 when it has no laps and the race date is known (spec 016). Stint offsets keep
+    per-session stints from merging."""
+    features = practice_features_from_laps(
+        _load_practice_session_laps(year, rnd, "FP1", 0),
+        _load_practice_session_laps(year, rnd, "FP2", 1000),
+        _load_practice_session_laps(year, rnd, "FP3", 2000),
+    )
+    if features or race_date is None:
+        return features
+    from f1pred import openf1  # noqa: PLC0415 — openf1 imports this module
+
+    try:
+        return openf1.practice_features(race_date)
+    except Exception as exc:  # noqa: BLE001 — network or shape failure: no practice features
+        logger.warning("OpenF1 practice lookup failed for %s round %s: %s", year, rnd, exc)
+        return {}
+
+
+def race_was_wet(race: Any, race_date: str | None) -> bool:
+    """Rain during the race: FastF1's weather when loaded, else OpenF1, else dry (spec 016)."""
+    weather = loaded(race, "weather_data")
+    if weather is not None and "Rainfall" in weather:
+        return bool(weather["Rainfall"].any())
+    if race_date is None:
+        return False
+    from f1pred import openf1  # noqa: PLC0415
+
+    try:
+        wet = openf1.session_was_wet(race_date, "Race")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("OpenF1 weather lookup failed for the %s race: %s", race_date, exc)
+        wet = None
+    if wet is None:
+        logger.warning("no weather for the %s race, assuming a dry race", race_date)
+        return False
+    return wet
+
+
+def _event_date(session: Any) -> str | None:
+    """The race day of a FastF1 session's event as `YYYY-MM-DD`, None if unknown."""
+    try:
+        return str(pd.Timestamp(session.event["EventDate"]).date())
+    except Exception:  # noqa: BLE001 — missing or unparsable schedule entry
+        return None
 
 
 def _quali_gap_seconds(quali: Any, abbreviation: str, pole_time: Any) -> float | None:
@@ -348,9 +417,7 @@ def _driver_long_run_seconds(laps: pd.DataFrame, driver_code: str) -> float | No
     MIN_LONG_RUN_LAPS), in seconds. None if the driver has no qualifying stint.
     No fuel/tyre correction (documented simplification, D-8)."""
     d = laps[
-        (laps["driver_code"] == driver_code)
-        & laps["is_accurate"]
-        & laps["lap_time_s"].notna()
+        (laps["driver_code"] == driver_code) & laps["is_accurate"] & laps["lap_time_s"].notna()
     ]
     run_laps: list[float] = []
     for _, stint_laps in d.groupby("stint"):
