@@ -174,11 +174,11 @@ function verdict(review: Review): string {
   }
   const compare =
     model.hits > grid.hits
-      ? `und lag damit vor der Startaufstellung (${grid.hits})`
+      ? ` und lag damit vor der Startaufstellung (${grid.hits})`
       : model.hits < grid.hits
-        ? `und lag damit hinter der Startaufstellung (${grid.hits})`
-        : `genau so viele wie die Startaufstellung`;
-  return `${scope} traf das Modell ${model.hits} von ${model.slots} Podiumsplätzen ${compare}.${rest}`;
+        ? ` und lag damit hinter der Startaufstellung (${grid.hits})`
+        : `, genau so viele wie die Startaufstellung`;
+  return `${scope} traf das Modell ${model.hits} von ${model.slots} Podiumsplätzen${compare}.${rest}`;
 }
 
 function Figure({ value, label }: { value: string; label: string }): ReactNode {
