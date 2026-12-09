@@ -255,3 +255,64 @@ def test_build_race_features_feeds_predict_podium(train_val: TrainVal) -> None:
     preds = predict_podium(model, feats)
     assert {p.driver_code for p in preds} == {"VER", "HAM"}
     assert all(0.0 <= p.podium_probability <= 1.0 for p in preds)
+
+
+# ─── quali_was_wet (spec 014) ────────────────────────────────────────────────
+
+
+class _NoTimingData:
+    """A FastF1 session whose live-timing data never loaded."""
+
+    @property
+    def weather_data(self) -> pd.DataFrame:
+        raise RuntimeError("The data you are trying to access has not been loaded yet.")
+
+
+class _WithWeather:
+    def __init__(self, rainfall: list[bool]) -> None:
+        self.weather_data = pd.DataFrame({"Rainfall": rainfall})
+
+
+def _openf1(weather: object, sessions: object = None):
+    calls: list[str] = []
+
+    def fetch(url: str) -> object:
+        calls.append(url)
+        if "/sessions" in url:
+            return [{"session_key": 11432}] if sessions is None else sessions
+        return weather
+
+    return fetch, calls
+
+
+def test_quali_was_wet_uses_fastf1_weather_when_loaded() -> None:
+    from f1pred.inference import quali_was_wet
+
+    fetch, calls = _openf1([])
+    assert quali_was_wet(_WithWeather([False, True]), "2026-12-06", fetch) is True
+    assert quali_was_wet(_WithWeather([False, False]), "2026-12-06", fetch) is False
+    assert calls == []
+
+
+def test_quali_was_wet_falls_back_to_openf1_without_timing_data() -> None:
+    from f1pred.inference import quali_was_wet
+
+    fetch, calls = _openf1([{"rainfall": 0}, {"rainfall": 1}])
+    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is True
+    assert "date_start%3E=2026-12-03" in calls[0]
+    assert calls[1].endswith("session_key=11432")
+
+    fetch, _ = _openf1([{"rainfall": 0}])
+    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is False
+
+
+def test_quali_was_wet_assumes_dry_when_nothing_is_available() -> None:
+    from f1pred.inference import quali_was_wet
+
+    fetch, _ = _openf1([], sessions=[])
+    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is False
+
+    def broken(url: str) -> object:
+        raise OSError("network down")
+
+    assert quali_was_wet(_NoTimingData(), "2026-12-06", broken) is False
