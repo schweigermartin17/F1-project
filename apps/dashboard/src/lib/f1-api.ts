@@ -11,6 +11,7 @@
  * race, so this is fresh enough and stays well within Jolpica's rate limits.
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -18,7 +19,7 @@ const REVALIDATE_SECONDS = 3600;
 
 async function fetchJolpica<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
   try {
-    const res = await fetch(`${BASE}/${path}`, {
+    const res = await jolpicaFetch(`${BASE}/${path}`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

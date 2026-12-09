@@ -5,6 +5,7 @@
  * Grid-vs-Prediction block hides itself.
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -37,7 +38,7 @@ export interface GridSlot {
 
 export async function getQualifyingGrid(season: number, round: number): Promise<GridSlot[] | null> {
   try {
-    const res = await fetch(`${BASE}/${season}/${round}/qualifying/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/${season}/${round}/qualifying/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

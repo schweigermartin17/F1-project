@@ -10,6 +10,7 @@
  * cross-cutting data like team colours — the two apps stay independent).
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -54,7 +55,7 @@ export interface DriverStanding {
 
 export async function getDriverStandings(): Promise<DriverStanding[] | null> {
   try {
-    const res = await fetch(`${BASE}/current/driverstandings/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/current/driverstandings/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

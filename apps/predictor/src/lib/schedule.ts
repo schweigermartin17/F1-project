@@ -10,6 +10,7 @@
  * only cross-cutting schema/keys live in @f1/shared, Constitution III.)
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -59,7 +60,7 @@ export interface ScheduledRace {
 
 export async function getSeasonSchedule(): Promise<ScheduledRace[] | null> {
   try {
-    const res = await fetch(`${BASE}/current/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/current/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

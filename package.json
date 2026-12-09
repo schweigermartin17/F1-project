@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "snapshot": "node scripts/snapshot-jolpica.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.4",
