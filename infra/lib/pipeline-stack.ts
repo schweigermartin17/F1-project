@@ -39,9 +39,13 @@ const lambdaDir = (sub: string): string => path.resolve(__dirname, "..", "lambda
  * predictions already stored for rounds 1–11 record `model_version: "0.2.0"`
  * and must stay reproducible from that artifact (Constitution IX).
  *
+ * 0.2.2 (spec 016) is again the same model, with the history extended through
+ * the last race of 2026 (practice features and rain flag from OpenF1). The
+ * predictions of rounds 12–23 record 0.2.1 and stay reproducible from it.
+ *
  * Earlier versions stay in S3 as fallbacks — flip this constant back +
  * redeploy to revert. */
-const ACTIVE_MODEL_VERSION = "0.2.1";
+const ACTIVE_MODEL_VERSION = "0.2.2";
 
 /** DLQ for the Phase-9 one-shot ingest schedules. Fixed name so schedule-sync
  * can build the ARN without a cross-stack ref (same pattern as the inference DLQ). */

@@ -32,6 +32,13 @@ describe("modelProvenance", () => {
     expect(modelProvenance("0.2.0")?.trainedSeasons).toBe(modelProvenance("0.2.1")?.trainedSeasons);
   });
 
+  it("knows 0.2.2, the history through the end of 2026 (spec 016)", () => {
+    expect(modelProvenance("0.2.2")).toEqual({
+      trainedSeasons: "2022–2025",
+      historyThrough: "2026",
+    });
+  });
+
   it("keeps each version pinned to the history that produced its predictions", () => {
     // Rounds 1–11 of 2026 were predicted under 0.2.0 and are still served from
     // DynamoDB with that version. If this ever reported 2026 for 0.2.0 the UI

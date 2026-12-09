@@ -170,6 +170,12 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 
 | 9 | [Year-Round Value](specs/009-year-round-value/spec.md) | ✅ deployed | Post-Session-Ingest (T+35min, ohne OpenF1-Live-Abo), Vorhersage-Archiv über die ganze Saison, Rennanalyse (Positionsverlauf, Boxenstopps, Stints) und Replay-Auswahl statt Session-ID-Eingabe |
 | 10 | [Kalibrierung + Aktualität](specs/010-calibration-and-freshness/spec.md) | 🚧 gebaut | Podiums-Wahrscheinlichkeiten auf drei Plätze normiert (Read-Pfad, wirkt rückwirkend), Grid-Baseline sichtbar neben dem Modell, Trainingsfenster offengelegt, `refresh_history`-CLI für saisonaktuelle Formkurven |
+| 11 | [Jolpica-Ausfallsicherheit](specs/011-jolpica-resilience/spec.md) | ✅ deployed | Saisondaten bleiben sichtbar, wenn Jolpica nicht erreichbar ist: gespeicherter Schnappschuss als Rückfallebene |
+| 12 | [Projekt-Einstieg](specs/012-project-intro/spec.md) | ✅ deployed | Startseite erklärt beide Systeme und verlinkt Saison, Vorhersage, Dashboard und Architektur |
+| 13 | [Saisonrückblick](specs/013-season-review/spec.md) | ✅ deployed | Nach dem letzten Rennen führt der Predictor mit dem Rückblick: Weltmeister, Rennsieger, Modell gegen Startaufstellung über alle ausgewerteten Rennen |
+| 14 | [Vorhersage ohne Live-Timing](specs/014-inference-without-livetiming/spec.md) | ✅ deployed | Die Vorhersage übersteht den Ausfall des FastF1-Zeitmessungsarchivs; ausgefallene Rennen nachträglich vorhergesagt und als solche gekennzeichnet |
+| 15 | [Robuste Pipeline](specs/015-pipeline-resilience/spec.md) | ✅ deployed | Zeitplan-Abgleich viermal täglich mit 96 h Vorausschau, Poller teilt große Nutzlasten, Archiver listet nur die letzten drei Tage, Logs 90 Tage |
+| 16 | [Training und Wetter aus OpenF1](specs/016-openf1-practice-weather/spec.md) | ✅ deployed | Trainings-Merkmale und Regen-Flag kommen aus OpenF1 statt aus FastF1, Teamnamen werden auf die Schreibweise der Historie abgebildet, Historie bis Saisonende 2026 (`0.2.2`) |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 
@@ -191,14 +197,15 @@ Neu-Training brauchen.
 
 Zwei Grenzen, die die Oberfläche selbst nennt statt sie zu kaschieren:
 
-- Das aktive Modell `0.2.1` ist weiterhin auf **2022–2025 trainiert** — nur sein
-  History-Artefakt reicht inzwischen bis Runde 11 der Saison 2026, sodass die drei
+- Das aktive Modell `0.2.2` ist weiterhin auf **2022–2025 trainiert** — nur sein
+  History-Artefakt reicht inzwischen bis zum letzten Rennen der Saison 2026, sodass die drei
   Formkurven-Merkmale (Fahrerform, Teamform, Streckenhistorie) die laufende Saison
   abbilden. Das Neu-Training auf 2026-Daten steht weiterhin aus; im Jahr der größten
   Regeländerung der F1-Geschichte bleibt das die wichtigste offene Schwäche.
-  `0.2.1` enthält dasselbe `model.json` wie `0.2.0` — die ältere Version bleibt
-  eingefroren, damit die unter ihr gespeicherten Vorhersagen der Runden 1–11
-  reproduzierbar bleiben (Constitution IX). `ml/scripts/refresh_history.py`
+  `0.2.1` und `0.2.2` enthalten dasselbe `model.json` wie `0.2.0` — die älteren
+  Versionen bleiben eingefroren, damit die unter ihnen gespeicherten Vorhersagen
+  (Runden 1–11 unter `0.2.0`, 12–23 unter `0.2.1`) reproduzierbar bleiben
+  (Constitution IX). `ml/scripts/refresh_history.py`
   veröffentlicht solche Auffrischungen grundsätzlich als neue Version und
   verweigert das Überschreiben einer bestehenden.
 - Gegen die triviale Baseline „Podium = die ersten drei der Quali" lagen Modell
