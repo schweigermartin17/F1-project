@@ -36,6 +36,18 @@ export interface GridSlot {
   grid: number;
 }
 
+/** The grid of a Jolpica qualifying answer, or `null` if it holds none. */
+export function parseQualifyingGrid(json: unknown): GridSlot[] | null {
+  const parsed = qualiEnvelope.safeParse(json);
+  if (!parsed.success) return null;
+  const results = parsed.data.MRData.RaceTable.Races[0]?.QualifyingResults;
+  if (!results || results.length === 0) return null;
+  return results.map((r) => ({
+    code: r.Driver.code ?? r.Driver.familyName.slice(0, 3).toUpperCase(),
+    grid: Number(r.position),
+  }));
+}
+
 export async function getQualifyingGrid(season: number, round: number): Promise<GridSlot[] | null> {
   try {
     const res = await jolpicaFetch(`${BASE}/${season}/${round}/qualifying/?format=json`, {
@@ -43,15 +55,7 @@ export async function getQualifyingGrid(season: number, round: number): Promise<
       headers: { Accept: "application/json" },
     });
     if (!res.ok) return null;
-    const json: unknown = await res.json();
-    const parsed = qualiEnvelope.safeParse(json);
-    if (!parsed.success) return null;
-    const results = parsed.data.MRData.RaceTable.Races[0]?.QualifyingResults;
-    if (!results || results.length === 0) return null;
-    return results.map((r) => ({
-      code: r.Driver.code ?? r.Driver.familyName.slice(0, 3).toUpperCase(),
-      grid: Number(r.position),
-    }));
+    return parseQualifyingGrid(await res.json());
   } catch {
     return null;
   }

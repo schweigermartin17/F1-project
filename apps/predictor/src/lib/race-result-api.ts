@@ -41,6 +41,18 @@ const resultsEnvelope = z.object({
   }),
 });
 
+/** The classified finishers of a Jolpica results answer, or `null` if it holds none. */
+export function parseRaceResult(json: unknown): ActualSlot[] | null {
+  const parsed = resultsEnvelope.safeParse(json);
+  if (!parsed.success) return null;
+  const results = parsed.data.MRData.RaceTable.Races[0]?.Results;
+  if (!results || results.length === 0) return null;
+  return results.map((r) => ({
+    position: Number(r.position),
+    code: r.Driver.code ?? r.Driver.familyName.slice(0, 3).toUpperCase(),
+  }));
+}
+
 /** Top-3 finishers, straight from Jolpica. `null` if the race hasn't been
  * classified yet (or on any network/schema failure). */
 export async function getRaceResult(season: number, round: number): Promise<ActualSlot[] | null> {
@@ -50,15 +62,7 @@ export async function getRaceResult(season: number, round: number): Promise<Actu
       headers: { Accept: "application/json" },
     });
     if (!res.ok) return null;
-    const json: unknown = await res.json();
-    const parsed = resultsEnvelope.safeParse(json);
-    if (!parsed.success) return null;
-    const results = parsed.data.MRData.RaceTable.Races[0]?.Results;
-    if (!results || results.length === 0) return null;
-    return results.map((r) => ({
-      position: Number(r.position),
-      code: r.Driver.code ?? r.Driver.familyName.slice(0, 3).toUpperCase(),
-    }));
+    return parseRaceResult(await res.json());
   } catch {
     return null;
   }

@@ -43,9 +43,16 @@ export interface WeekendHeaderProps {
   nextSession: Session | null;
   /** Full season schedule, for the round selector (T10/AC-4). Empty hides it. */
   schedule: ScheduledRace[];
+  /** `h2` when something above already carries the page title (season review, spec 013). */
+  titleAs?: "h1" | "h2";
 }
 
-export function WeekendHeader({ race, nextSession, schedule }: WeekendHeaderProps): ReactNode {
+export function WeekendHeader({
+  race,
+  nextSession,
+  schedule,
+  titleAs: Title = "h1",
+}: WeekendHeaderProps): ReactNode {
   const where = [race.locality, race.country].filter(Boolean).join(", ");
   // Count down to the next session if known, else to the race start time.
   const target = nextSession?.date_start ?? race.startsAt ?? null;
@@ -57,10 +64,10 @@ export function WeekendHeader({ race, nextSession, schedule }: WeekendHeaderProp
     <section className={`card ${styles.header}`}>
       <div className={styles.headerLeft}>
         <span className={styles.kicker}>Rennwochenende · Runde {race.round}</span>
-        <h1 className={styles.raceName}>
+        <Title className={styles.raceName}>
           <Flag code={countryToCode(race.country)} title={race.country} />
           {race.name}
-        </h1>
+        </Title>
         <div className={styles.raceMeta}>
           {[race.circuit, where, fmtDate(race.date)].filter(Boolean).join(" · ")}
         </div>
