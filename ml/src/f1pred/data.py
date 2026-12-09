@@ -251,7 +251,10 @@ def _quali_gap_seconds(quali: Any, abbreviation: str, pole_time: Any) -> float |
     best = row[["Q1", "Q2", "Q3"]].min(axis=1).iloc[0]
     if pd.isna(best):
         return None
-    return float((best - pole_time).total_seconds())
+    # In changing conditions a driver's best lap can come from Q1 or Q2 and beat the pole lap set
+    # in Q3 (São Paulo 2026: Q2 on a drying track, Q3 slower). The feature means "how far off pole
+    # pace", so such a driver counts as on pole pace instead of failing the >= 0 schema check.
+    return max(0.0, float((best - pole_time).total_seconds()))
 
 
 def _best_quali_seconds(row: "pd.Series[Any]") -> float | None:

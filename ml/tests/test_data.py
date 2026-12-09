@@ -188,3 +188,23 @@ def test_loaded_returns_none_when_fastf1_never_loaded_the_data() -> None:
     assert loaded(session, "missing") is None
     # The practice loader hands that None on; it must come back as an empty frame.
     assert _normalize_practice_laps(loaded(session, "laps"), 0).empty
+
+
+def test_quali_gap_is_never_negative_when_an_earlier_segment_beat_the_pole_lap() -> None:
+    import pandas as pd
+
+    from f1pred.data import _quali_gap_seconds
+
+    class Quali:
+        results = pd.DataFrame(
+            {
+                "Abbreviation": ["NOR", "RUS"],
+                "Q1": pd.to_timedelta(["90.939s", "91.206s"]),
+                "Q2": pd.to_timedelta(["89.207s", "86.745s"]),
+                "Q3": pd.to_timedelta(["87.470s", "87.674s"]),
+            }
+        )
+
+    pole = Quali.results["Q3"].min()
+    assert _quali_gap_seconds(Quali(), "NOR", pole) == 0.0
+    assert _quali_gap_seconds(Quali(), "RUS", pole) == 0.0
