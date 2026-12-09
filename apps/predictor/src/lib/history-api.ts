@@ -8,6 +8,7 @@
  * finished P1, i.e. the list of winners across seasons.
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
@@ -45,10 +46,13 @@ export interface TrackWinner {
 
 export async function getTrackWinners(circuitId: string, n = 5): Promise<TrackWinner[] | null> {
   try {
-    const res = await fetch(`${BASE}/circuits/${circuitId}/results/1/?format=json&limit=60`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-      headers: { Accept: "application/json" },
-    });
+    const res = await jolpicaFetch(
+      `${BASE}/circuits/${circuitId}/results/1/?format=json&limit=60`,
+      {
+        next: { revalidate: REVALIDATE_SECONDS },
+        headers: { Accept: "application/json" },
+      },
+    );
     if (!res.ok) return null;
     const json: unknown = await res.json();
     const parsed = winnersEnvelope.safeParse(json);

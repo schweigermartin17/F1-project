@@ -16,6 +16,7 @@
  */
 
 import { JolpicaLapsSchema, JolpicaPitStopsSchema, nextJolpicaOffset } from "@f1/shared";
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import type { z } from "zod";
 
 import type { LapRecord, PitStopRecord } from "./race-analysis";
@@ -43,7 +44,7 @@ export interface LapChart {
 
 async function fetchPage<T>(url: string, schema: z.ZodType<T>): Promise<T | null> {
   try {
-    const res = await fetch(url, {
+    const res = await jolpicaFetch(url, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

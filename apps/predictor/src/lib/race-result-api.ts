@@ -13,6 +13,7 @@
  * degrades instead of crashing (AC-11).
  */
 
+import { jolpicaFetch } from "@f1/shared/jolpica";
 import { z } from "zod";
 
 import type { ActualSlot } from "./live-diff";
@@ -44,7 +45,7 @@ const resultsEnvelope = z.object({
  * classified yet (or on any network/schema failure). */
 export async function getRaceResult(season: number, round: number): Promise<ActualSlot[] | null> {
   try {
-    const res = await fetch(`${BASE}/${season}/${round}/results/?format=json&limit=3`, {
+    const res = await jolpicaFetch(`${BASE}/${season}/${round}/results/?format=json&limit=3`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });
