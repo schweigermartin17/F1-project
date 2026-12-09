@@ -17,7 +17,9 @@ import { isSessionActive, type Session, SessionSchema } from "@f1/shared";
  * upserts via Create-or-Update.
  */
 
-const HORIZON_HOURS = 48;
+// 96 h with four runs a day (spec 015): a failed run, or a whole failed day, must not leave a
+// session unplanned. Two failed days in a row cost rounds 16 and 21 of 2026 at the old 48 h.
+const HORIZON_HOURS = 96;
 /** Session data turns free 30min after `date_end`; +5min of headroom (R-1). */
 const INGEST_DELAY_MINUTES = 35;
 /** Inference runs once, T-60min before a race start (Phase 4 AC-1 / D5). */

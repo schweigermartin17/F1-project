@@ -271,7 +271,7 @@ export class InferenceStack extends Stack {
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_20_X,
       architecture: lambda.Architecture.ARM_64,
-      logRetention: logs.RetentionDays.TWO_WEEKS,
+      logRetention: logs.RetentionDays.THREE_MONTHS,
       // A full race archive is a few MB of JSONL; parsing it line-by-line is
       // memory-light but give it headroom + time for S3/OpenF1 round trips.
       memorySize: 512,
@@ -330,7 +330,7 @@ export class InferenceStack extends Stack {
       handler: "handler",
       runtime: lambda.Runtime.NODEJS_20_X,
       architecture: lambda.Architecture.ARM_64,
-      logRetention: logs.RetentionDays.TWO_WEEKS,
+      logRetention: logs.RetentionDays.THREE_MONTHS,
       memorySize: 256,
       timeout: Duration.seconds(10),
       bundling: {
