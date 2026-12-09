@@ -8,7 +8,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./ws-token": "./src/ws-token.ts"
+    "./ws-token": "./src/ws-token.ts",
+    "./jolpica": "./src/jolpica-fetch.ts"
   },
   "scripts": {
     "build": "echo \"shared build placeholder — TS build added in T2\"",
