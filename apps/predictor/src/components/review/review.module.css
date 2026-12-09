@@ -1,0 +1,194 @@
+/* Season review (spec 013). Colours and spacing come from the shared tokens. */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+  margin-bottom: var(--space-xl);
+}
+
+.title {
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  line-height: 1.05;
+}
+.lead {
+  margin: var(--space-sm) 0 0;
+  max-width: 62ch;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.blockTitle {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: var(--space-md);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-2xl);
+}
+@media (min-width: 820px) {
+  .columns {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.championName {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+  line-height: 1.1;
+}
+.teamBar {
+  width: 0.35rem;
+  align-self: stretch;
+  min-height: 2rem;
+  border-radius: 2px;
+}
+.championTeam {
+  margin: var(--space-xs) 0 0 calc(0.35rem + var(--space-md));
+  color: var(--muted);
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-2xl);
+  margin: var(--space-xl) 0 0;
+}
+.figure {
+  display: flex;
+  flex-direction: column;
+}
+.figureValue {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+.figureLabel {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.winners {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+.winner {
+  display: grid;
+  grid-template-columns: 3rem 1fr 1.5rem;
+  align-items: center;
+  gap: var(--space-md);
+}
+.winnerCode {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.winnerTrack {
+  height: 0.6rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+}
+.winnerBar {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+}
+.winnerCount {
+  text-align: right;
+}
+
+.verdict {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.tallies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-lg);
+  margin: var(--space-xl) 0 0;
+}
+.tally {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-md);
+}
+.tallyLabel {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.tallyValue {
+  margin: var(--space-xs) 0 0;
+  font-size: 2.2rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+.tallyOf {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.tallyRaces {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.note {
+  margin: var(--space-lg) 0 0;
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.table th,
+.table td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.table tbody th {
+  font-weight: 500;
+}
+.table tbody th a {
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.2em;
+}
+.table tbody th a:hover,
+.table tbody th a:focus-visible {
+  text-decoration-color: currentColor;
+}
+.table .num {
+  text-align: right;
+  padding-right: 0;
+}
+.codes {
+  letter-spacing: 0.04em;
+}
+.missing {
+  color: var(--muted);
+}

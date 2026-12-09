@@ -8,6 +8,7 @@ import { LiveResultPanel } from "../components/live/LiveResultPanel";
 import { BaselineComparison } from "../components/predictions/BaselineComparison";
 import { GridVsPrediction } from "../components/predictions/GridVsPrediction";
 import { PodiumBoard } from "../components/predictions/PodiumBoard";
+import { SeasonReview } from "../components/review/SeasonReview";
 import { SeasonPerformance } from "../components/SeasonPerformance";
 import { StandingsMini } from "../components/StandingsMini";
 import { CircuitMap } from "../components/track/CircuitMap";
@@ -29,6 +30,12 @@ import {
   resolveRound,
   type ScheduledRace,
 } from "../lib/schedule";
+import {
+  buildSeasonReview,
+  isSeasonOver,
+  loadSeasonRounds,
+  type SeasonReview as Review,
+} from "../lib/season-review";
 import { pickNextSession } from "../lib/session-format";
 import { type DriverStanding, getDriverStandings } from "../lib/standings-api";
 import { getRaceDayForecast, type RaceDayForecast } from "../lib/weather-api";
@@ -69,6 +76,7 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
     seasonEvaluations,
     finalTop3,
     liveSessionKey,
+    review,
   } = data;
 
   const nextSession = pickNextSession(sessions, now);
@@ -89,7 +97,14 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
         </p>
       ) : null}
 
-      <WeekendHeader race={race} nextSession={nextSession} schedule={schedule} />
+      {review ? <SeasonReview review={review} standings={standings} /> : null}
+
+      <WeekendHeader
+        race={race}
+        nextSession={nextSession}
+        schedule={schedule}
+        titleAs={review ? "h2" : "h1"}
+      />
 
       <div className={hub.grid}>
         <CircuitMap path={circuitPath} circuitName={race.circuit} accent={leaderTeamAccent} />
@@ -137,6 +152,8 @@ interface HubData {
   seasonEvaluations: Awaited<ReturnType<typeof fetchSeasonEvaluations>>;
   finalTop3: ActualSlot[] | null;
   liveSessionKey: number | null;
+  /** Set once the season is over and no round is pinned (spec 013). */
+  review: Review | null;
 }
 
 /**
@@ -188,6 +205,17 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
   // Live only while an actual Race session is open (Constitution IV).
   const liveRace = sessions.find((s) => s.session_type === "Race" && isSessionActive(s, now));
 
+  const review =
+    roundParam === undefined && isSeasonOver(schedule, now)
+      ? buildSeasonReview(
+          season,
+          schedule,
+          loadSeasonRounds(season, schedule),
+          // Demo evaluations are invented; counting them against real podiums would be nonsense.
+          DEMO ? null : seasonEvaluations,
+        )
+      : null;
+
   return {
     race,
     schedule,
@@ -201,6 +229,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
     seasonEvaluations,
     finalTop3,
     liveSessionKey: liveRace?.session_key ?? null,
+    review,
   };
 }
 
