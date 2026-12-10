@@ -19,6 +19,10 @@ at inference the target race carries a placeholder of zero points, so the same f
 - **US-3** As a visitor I get predictions from a model that knows the 2026 cars, if and only if it is measurably
   better.
 
+- **US-4** As a visitor I get a prediction for a race whose qualifying has no lap times at Jolpica.
+  - Round 22 of 2026 (Qatar) has the classification there but no times, so it could not be predicted. OpenF1's
+    `session_result` holds Q1–Q3 per driver; it fills the gap when Jolpica has none.
+
 ## Acceptance
 
 1. Changing a team-mate's result of a race does not change any feature of that race (test).
