@@ -7,7 +7,7 @@ import styles from "./hub.module.css";
 /** Compact championship context — top drivers, team-colour dotted. */
 export function StandingsMini({ rows }: { rows: DriverStanding[] | null }): ReactNode {
   return (
-    <section className={`card ${styles.col6}`}>
+    <section className={`card ${styles.col12}`}>
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle}>WM-Stand</h2>
         <span className={styles.panelMeta}>Fahrer</span>

@@ -1,9 +1,8 @@
 /* Season performance chart (spec 017): a section on the page, the chart on a screen. */
 
 .section {
+  composes: panel from global;
   margin-top: var(--space-3xl);
-  border-top: 3px solid var(--border-strong);
-  padding-top: var(--space-md);
 }
 
 .head {
@@ -26,14 +25,14 @@
 
 .toggle {
   display: inline-flex;
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .toggleBtn {
   border: 0;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--fg);
   font-size: 0.9375rem;
   font-weight: 600;

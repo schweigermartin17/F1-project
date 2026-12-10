@@ -53,8 +53,7 @@
 /* ── Sections ──────────────────────────────────────────────────────────── */
 
 .section {
-  border-top: 3px solid var(--border-strong);
-  padding-top: var(--space-md);
+  composes: panel from global;
   margin-top: var(--space-3xl);
 }
 
@@ -156,7 +155,7 @@
 }
 
 .techCard {
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border);
   padding-top: var(--space-md);
 }
 
@@ -257,7 +256,7 @@
   align-items: baseline;
   gap: var(--space-xs) var(--space-md);
   padding: var(--space-md) var(--space-lg);
-  background: var(--surface);
+  background: var(--surface-2);
   box-shadow: inset 5px 0 0 var(--best);
 }
 

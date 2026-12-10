@@ -1,4 +1,5 @@
 import { teamColor } from "@f1/shared";
+import { ShowMore } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import type { ConstructorStanding, DriverStanding, LastRace, RaceMeta } from "../../lib/f1-api";
@@ -106,42 +107,48 @@ export function DriverStandingsCard({
       {!rows ? (
         <Fallback />
       ) : (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Fahrer</th>
-              <th>Team</th>
-              <th className={styles.num}>Siege</th>
-              <th className={styles.num}>Punkte</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.code + r.position}
-                className={r.code === focusDriver ? styles.rowFocus : ""}
-              >
-                <td className={r.position === 1 ? styles.leaderPos : styles.pos}>{r.position}</td>
-                <td>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-                    <Flag code={nationalityToCode(r.nationality)} title={r.nationality} size={18} />
-                    <span className={styles.name}>{r.name}</span>
-                    <span className={styles.code}>{r.code}</span>
-                  </span>
-                </td>
-                <td className={styles.sub}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-                    <TeamDot team={r.constructor} />
-                    {r.constructor}
-                  </span>
-                </td>
-                <td className={styles.num}>{r.wins}</td>
-                <td className={styles.pts}>{r.points}</td>
+        <ShowMore total={rows.length} limit={10} noun="Fahrer">
+          <table className={`${styles.table} ${styles.collapsible}`}>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Fahrer</th>
+                <th>Team</th>
+                <th className={styles.num}>Siege</th>
+                <th className={styles.num}>Punkte</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr
+                  key={r.code + r.position}
+                  className={r.code === focusDriver ? styles.rowFocus : ""}
+                >
+                  <td className={r.position === 1 ? styles.leaderPos : styles.pos}>{r.position}</td>
+                  <td>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+                      <Flag
+                        code={nationalityToCode(r.nationality)}
+                        title={r.nationality}
+                        size={18}
+                      />
+                      <span className={styles.name}>{r.name}</span>
+                      <span className={styles.code}>{r.code}</span>
+                    </span>
+                  </td>
+                  <td className={styles.sub}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+                      <TeamDot team={r.constructor} />
+                      {r.constructor}
+                    </span>
+                  </td>
+                  <td className={styles.num}>{r.wins}</td>
+                  <td className={styles.pts}>{r.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ShowMore>
       )}
     </Card>
   );

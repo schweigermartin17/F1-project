@@ -1,17 +1,17 @@
 import { isSessionActive, type Session } from "@f1/shared";
 import { chooseSeason, type SeasonChoice, seasonParam } from "@f1/shared";
+import { Tabs } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import { TrackHistory } from "../components/history/TrackHistory";
 import hub from "../components/hub.module.css";
 import { LiveResultPanel } from "../components/live/LiveResultPanel";
-import { BaselineComparison } from "../components/predictions/BaselineComparison";
-import { GridVsPrediction } from "../components/predictions/GridVsPrediction";
 import { PodiumBoard } from "../components/predictions/PodiumBoard";
 import { SeasonReview } from "../components/review/SeasonReview";
 import { SeasonNotice } from "../components/SeasonNotice";
 import { SeasonPerformance } from "../components/SeasonPerformance";
 import { StandingsMini } from "../components/StandingsMini";
+import { StripLink as TabLink } from "../components/StripLink";
 import { CircuitMap } from "../components/track/CircuitMap";
 import { WeatherPanel } from "../components/weather/WeatherPanel";
 import { SessionTimeline } from "../components/weekend/SessionTimeline";
@@ -50,7 +50,11 @@ export const revalidate = 300;
 const DEMO = !process.env["NEXT_PUBLIC_PREDICTIONS_API_URL"];
 
 interface PageProps {
-  searchParams: Promise<{ round?: string | undefined; season?: string | undefined }>;
+  searchParams: Promise<{
+    round?: string | undefined;
+    season?: string | undefined;
+    view?: string | undefined;
+  }>;
 }
 
 /** allSettled helper: a rejected/each-failing source becomes `null`/`[]`. */
@@ -60,7 +64,7 @@ function settled<T>(r: PromiseSettledResult<T>, fallback: T): T {
 
 export default async function PredictorPage({ searchParams }: PageProps): Promise<ReactNode> {
   const now = new Date();
-  const { round, season: seasonParamRaw } = await searchParams;
+  const { round, season: seasonParamRaw, view: viewRaw } = await searchParams;
   const data = await liveData(now, round, seasonParamRaw);
   if (!data) return <EmptyShell />;
 
@@ -81,6 +85,13 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
     choice,
   } = data;
   const seasonLink = seasonParam(choice);
+  const seasonQuery = seasonLink ? `season=${seasonLink}&` : "";
+  // Two views (spec 024): the race weekend, and the season review once the season is over.
+  // A pinned round means the race; otherwise a finished season opens on its review.
+  const view: "rennen" | "saison" =
+    review && (viewRaw === "saison" || (viewRaw === undefined && round === undefined))
+      ? "saison"
+      : "rennen";
 
   const nextSession = pickNextSession(sessions, now);
   const sortedPred = predictions ? sortByPodium(predictions.drivers) : [];
@@ -102,49 +113,76 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
 
       <SeasonNotice choice={choice} />
 
-      {review ? <SeasonReview review={review} standings={standings} season={seasonLink} /> : null}
-
-      <WeekendHeader
-        race={race}
-        nextSession={nextSession}
-        schedule={schedule}
-        titleAs={review ? "h2" : "h1"}
-        season={seasonLink}
-        now={now}
-      />
-
-      <div className={hub.grid}>
-        <PodiumBoard
-          key={race.round}
-          response={predictions}
-          raceName={race.name}
-          raceDate={race.date}
-          standings={standings}
-        />
-        <div className={hub.aside}>
-          <LiveResultPanel
-            predictedTop3={predictedTop3}
-            numberToCode={numberToCode}
-            finalTop3={finalTop3}
-            liveSessionKey={liveSessionKey}
+      {review ? (
+        <div className={hub.viewTabs}>
+          <Tabs
+            label="Ansicht"
+            current={view}
+            Link={TabLink}
+            tabs={[
+              { key: "rennen", label: "Rennen", href: `/?${seasonQuery}round=${race.round}` },
+              { key: "saison", label: "Saisonrückblick", href: `/?${seasonQuery}view=saison` },
+            ]}
           />
-          {/* AC-8: purely derived from data already fetched above — no new request. */}
-          <BaselineComparison predictedTop3={predictedTop3} grid={grid} finalTop3={finalTop3} />
-          <GridVsPrediction response={predictions} grid={grid} standings={standings} />
         </div>
+      ) : null}
 
-        <CircuitMap path={circuitPath} circuitName={race.circuit} accent={leaderTeamAccent} />
-        <SessionTimeline sessions={sessions} race={race} now={now} />
-        <WeatherPanel forecast={forecast} />
-
-        <StandingsMini rows={standings} />
-
-        <TrackHistory winners={winners} />
-      </div>
-
-      <SeasonPerformance response={seasonEvaluations} />
+      {view === "saison" && review ? (
+        <>
+          <SeasonReview
+            review={review}
+            standings={standings}
+            season={seasonLink}
+            raceHref={`/?${seasonQuery}round=${race.round}`}
+          />
+          <SeasonPerformance response={seasonEvaluations} />
+        </>
+      ) : (
+        <RaceView />
+      )}
     </main>
   );
+
+  function RaceView(): ReactNode {
+    return (
+      <>
+        <WeekendHeader
+          race={race}
+          nextSession={nextSession}
+          schedule={schedule}
+          season={seasonLink}
+          now={now}
+        />
+
+        <div className={hub.grid}>
+          <PodiumBoard
+            key={race.round}
+            response={predictions}
+            raceName={race.name}
+            raceDate={race.date}
+            standings={standings}
+            grid={grid}
+          />
+          <div className={hub.aside}>
+            <LiveResultPanel
+              predictedTop3={predictedTop3}
+              numberToCode={numberToCode}
+              finalTop3={finalTop3}
+              liveSessionKey={liveSessionKey}
+              grid={grid}
+            />
+            <CircuitMap path={circuitPath} circuitName={race.circuit} accent={leaderTeamAccent} />
+          </div>
+
+          <SessionTimeline sessions={sessions} race={race} now={now} />
+          <WeatherPanel forecast={forecast} />
+          <TrackHistory winners={winners} />
+
+          <StandingsMini rows={standings} />
+        </div>
+      </>
+    );
+  }
 }
 
 interface HubData {
@@ -161,7 +199,7 @@ interface HubData {
   seasonEvaluations: Awaited<ReturnType<typeof fetchSeasonEvaluations>>;
   finalTop3: ActualSlot[] | null;
   liveSessionKey: number | null;
-  /** Set once the season is over and no round is pinned (spec 013). */
+  /** Set once the season is over (spec 013); shown in the season view (spec 024). */
   review: Review | null;
   /** Which season is shown and why (spec 020). */
   choice: SeasonChoice;
@@ -225,16 +263,15 @@ async function liveData(
   // Live only while an actual Race session is open (Constitution IV).
   const liveRace = sessions.find((s) => s.session_type === "Race" && isSessionActive(s, now));
 
-  const review =
-    roundParam === undefined && isSeasonOver(schedule, now)
-      ? buildSeasonReview(
-          season,
-          schedule,
-          loadSeasonRounds(season, schedule),
-          // Demo evaluations are invented; counting them against real podiums would be nonsense.
-          DEMO ? null : seasonEvaluations,
-        )
-      : null;
+  const review = isSeasonOver(schedule, now)
+    ? buildSeasonReview(
+        season,
+        schedule,
+        loadSeasonRounds(season, schedule),
+        // Demo evaluations are invented; counting them against real podiums would be nonsense.
+        DEMO ? null : seasonEvaluations,
+      )
+    : null;
 
   return {
     race,

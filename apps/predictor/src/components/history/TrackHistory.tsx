@@ -7,7 +7,7 @@ import styles from "../hub.module.css";
 /** Recent winners at this circuit (AC-7), team-colour dotted. Empty → note. */
 export function TrackHistory({ winners }: { winners: TrackWinner[] | null }): ReactNode {
   return (
-    <section className={`card ${styles.col6}`}>
+    <section className={`card ${styles.col4}`}>
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle}>Sieger hier</h2>
         <span className={styles.panelMeta}>letzte Jahre</span>

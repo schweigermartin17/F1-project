@@ -5,10 +5,13 @@ import {
   Collapse,
   CountUp,
   NOSCRIPT_MOTION_CSS,
+  PanelTabs,
   RaceStrip,
   type RaceStripItem,
   SegmentedControl,
+  ShowMore,
   StartLights,
+  Tabs,
 } from "./index";
 
 describe("CountUp", () => {
@@ -119,5 +122,71 @@ describe("RaceStrip", () => {
     );
     expect(container.querySelectorAll("[data-app-link]")).toHaveLength(3);
     expect(container.querySelectorAll("[data-pending]")).toHaveLength(3);
+  });
+});
+
+describe("Tabs", () => {
+  it("is a navigation of links with the current one marked", () => {
+    render(
+      <Tabs
+        label="Ansicht"
+        current="saison"
+        tabs={[
+          { key: "rennen", label: "Rennen", href: "/" },
+          { key: "saison", label: "Saisonrückblick", href: "/?view=saison" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("navigation", { name: "Ansicht" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Saisonrückblick" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Rennen" }).getAttribute("href")).toBe("/");
+  });
+});
+
+describe("PanelTabs", () => {
+  const panels = [
+    { key: "a", label: "Ergebnis", content: <p>Tabelle</p> },
+    { key: "b", label: "Positionsverlauf", content: <p>Diagramm</p> },
+  ];
+
+  it("shows one panel and switches on click and with the arrow keys", () => {
+    render(<PanelTabs panels={panels} label="Rennansicht" />);
+    expect(screen.getByRole("tablist", { name: "Rennansicht" })).toBeDefined();
+    expect(screen.getByText("Tabelle")).toBeDefined();
+    expect(screen.queryByText("Diagramm")).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Positionsverlauf" }));
+    expect(screen.getByText("Diagramm")).toBeDefined();
+    expect(
+      screen.getByRole("tab", { name: "Positionsverlauf" }).getAttribute("aria-selected"),
+    ).toBe("true");
+
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
+    expect(screen.getByText("Tabelle")).toBeDefined();
+  });
+});
+
+describe("ShowMore", () => {
+  it("marks the content collapsed until asked, and says how many rows there are", () => {
+    const { container } = render(
+      <ShowMore total={25} limit={10} noun="Fahrer">
+        <p>Liste</p>
+      </ShowMore>,
+    );
+    expect(container.querySelector("[data-collapsed]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Alle 25 Fahrer zeigen" }));
+    expect(container.querySelector("[data-collapsed]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Weniger zeigen" })).toBeDefined();
+  });
+
+  it("adds nothing when everything fits", () => {
+    render(
+      <ShowMore total={8} limit={10} noun="Fahrer">
+        <p>Liste</p>
+      </ShowMore>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

@@ -4,14 +4,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2xl);
-  padding-top: var(--space-lg);
 }
 
 .title {
-  font-size: clamp(2.5rem, 8vw, 5rem);
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 
 .lead {
@@ -25,8 +24,6 @@
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.005em;
-  border-top: 3px solid var(--border-strong);
-  padding-top: var(--space-md);
   margin-bottom: var(--space-lg);
 }
 
@@ -193,7 +190,6 @@
 
 .tableWrap {
   overflow-x: auto;
-  border-top: 3px solid var(--border-strong);
 }
 
 .table {
@@ -221,7 +217,7 @@
 }
 
 .table tbody tr:hover {
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .table tbody th a {

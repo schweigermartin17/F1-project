@@ -104,7 +104,7 @@
 }
 
 .raceName {
-  font-size: clamp(1.875rem, 5vw, 3.25rem);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -141,7 +141,7 @@
   appearance: none;
   background-color: var(--surface);
   color: var(--fg);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.5rem 2.25rem 0.5rem 0.75rem;
   font-weight: 600;
@@ -377,7 +377,7 @@
 }
 
 .driverBtn:hover {
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .driverBtn:focus-visible {
@@ -729,6 +729,7 @@
   padding: var(--space-sm) var(--space-md);
   margin-bottom: var(--space-xl);
   background: var(--surface);
+  border-radius: var(--radius-md);
   font-size: 0.9375rem;
 }
 
@@ -743,7 +744,8 @@
   margin: 0 0 var(--space-lg);
   padding: var(--space-sm) var(--space-md);
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: inset 4px 0 0 var(--best);
   font-size: 0.9375rem;
   max-width: none;
 }
@@ -786,7 +788,7 @@
 }
 
 .showAll:hover {
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .showAll:focus-visible {
@@ -797,4 +799,111 @@
   .col6 {
     grid-column: span 6;
   }
+}
+
+/* ── Tidier surface and structure (spec 024) ───────────────────────────── */
+
+.viewTabs {
+  margin-bottom: var(--space-lg);
+}
+
+.grid {
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+
+.aside {
+  gap: var(--space-lg);
+}
+
+.header {
+  margin-top: 0;
+  align-items: flex-end;
+}
+
+.driverStart {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.resultTable {
+  width: 100%;
+}
+
+.resultTable th,
+.resultTable td {
+  padding: 0.5625rem var(--space-sm) 0.5625rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.resultTable thead th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.resultTable tfoot th,
+.resultTable tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.resultTable .resultPos {
+  width: 3rem;
+  color: var(--muted);
+}
+
+.resultTable .resultMark {
+  width: 5.5rem;
+  text-align: center;
+}
+
+.resultTable .resultTotal {
+  font-stretch: var(--wide);
+  font-weight: 800;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.markOn,
+.markModel,
+.markOff {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.markOn {
+  background: var(--fg);
+}
+
+.markModel {
+  background: var(--best);
+}
+
+.markOff {
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+
+/* Standings as a compact row of the leaders across the full width. */
+.standTable tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 var(--space-xl);
+}
+
+.standTable tr {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.standTable td {
+  border-bottom: 0;
 }

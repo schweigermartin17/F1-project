@@ -61,8 +61,6 @@
 
 .entry {
   display: block;
-  padding-top: var(--space-md);
-  border-top: 3px solid var(--border-strong);
   text-decoration: none;
 }
 
@@ -93,8 +91,6 @@
 
 .sectionTitle {
   margin: var(--space-xl) 0 var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 3px solid var(--border-strong);
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   scroll-margin-top: 1rem;
 }
@@ -105,6 +101,7 @@
   margin: var(--space-xl) 0;
   padding: var(--space-lg);
   background: var(--surface);
+  border-radius: var(--radius-lg);
   box-shadow: inset 5px 0 0 var(--accent);
   display: flex;
   flex-wrap: wrap;
@@ -174,8 +171,7 @@
 }
 
 .card {
-  border-top: 3px solid var(--border-strong);
-  padding-top: var(--space-md);
+  composes: panel from global;
   margin-top: var(--space-3xl);
   min-width: 0;
 }
@@ -215,7 +211,7 @@
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0 var(--space-sm) var(--space-sm) 0;
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
 }
 
 .table td {
@@ -226,12 +222,12 @@
 }
 
 .table tbody tr:hover {
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .rowFocus,
 .table tbody tr.rowFocus:hover {
-  background: var(--surface);
+  background: var(--surface-2);
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
@@ -365,7 +361,8 @@
   margin: 0 0 var(--space-lg);
   padding: var(--space-sm) var(--space-md);
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: inset 4px 0 0 var(--best);
   font-size: 0.9375rem;
   max-width: none;
 }
@@ -378,4 +375,34 @@
 
 .strip {
   margin-bottom: var(--space-md);
+}
+
+/* ── Tidier surface and structure (spec 024) ───────────────────────────── */
+
+[data-collapsed] .collapsible tbody tr:nth-child(n + 11) {
+  display: none;
+}
+
+.banner {
+  padding: var(--space-lg) 0 var(--space-xl);
+}
+
+.title {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.sectionTitle {
+  margin: var(--space-lg) 0 var(--space-md);
+}
+
+.grid {
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+
+.card {
+  margin-top: var(--space-lg);
 }

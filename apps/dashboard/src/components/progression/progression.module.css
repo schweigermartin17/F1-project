@@ -182,7 +182,7 @@
 }
 
 .toggleOn {
-  background: var(--surface);
+  background: var(--surface-2);
   border-color: var(--fg);
   color: var(--fg);
 }
@@ -253,7 +253,7 @@
   appearance: none;
   background-color: var(--surface);
   color: var(--fg);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.4375rem 2.25rem 0.4375rem 0.75rem;
   font-weight: 600;
@@ -369,7 +369,7 @@
   flex: 1;
   gap: 2px;
   height: 1.125rem;
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .stintSeg {
@@ -438,4 +438,10 @@
   from {
     transform: scaleX(0);
   }
+}
+
+.panelMeta {
+  margin: 0 0 var(--space-md);
+  color: var(--muted);
+  font-size: 0.875rem;
 }
