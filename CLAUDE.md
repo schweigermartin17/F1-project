@@ -66,6 +66,7 @@ pnpm workspaces: `apps/*`, `infra`, `packages/*`. The `ml/` dir is **not** in th
 - `packages/ui` (`@f1/ui`) — animated React client components shared by both apps (spec 021), built on `motion`. Elements that start hidden carry `data-motion`; the layouts' `<noscript>` rule reveals them without scripts.
 - `infra` (`@f1/infra`) — AWS CDK v2 (TypeScript, ESM). Four stacks; Lambda sources live in `infra/lambda/<name>/`.
 - `apps/dashboard` (Phase 2), `apps/predictor` (Phase 4) — Next.js frontends, both deployed on Vercel (one Vercel project each, root = the app dir).
+- `apps/hub` (`@f1/hub`, spec 026) — the sports hub: overview, Formula 1 and Bundesliga pages. Sports are listed in `src/sports/registry.ts`; each has its folder under `src/sports/` and its page under `src/app/<slug>/`. Formula 1 data comes from `@f1/shared/f1-season`, Bundesliga data from OpenLigaDB.
 - `ml` — Python ML workspace + OpenF1 fixtures in `ml/fixtures/openf1/<session_key>/`.
 
 ## Architecture essentials

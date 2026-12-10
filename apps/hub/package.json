@@ -1,0 +1,29 @@
+{
+  "name": "@f1/hub",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sports hub (spec 026): one site for results, tables and fixtures across sports.",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "echo \"hub lint placeholder — covered by root eslint .\"",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@f1/shared": "workspace:*",
+    "@f1/ui": "workspace:*",
+    "motion": "^15.0.2",
+    "next": "^16.2.6",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.19",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "vitest": "^4.1.7"
+  }
+}
