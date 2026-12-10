@@ -10,7 +10,7 @@ F1 portfolio monorepo with two systems sharing one AWS data pipeline:
 2. **Race Outcome Predictor** — XGBoost model on historical + archived data, with Bedrock (Claude) natural-language explanations.
 3. **Feedback Loop** — predictions vs. actuals → hit-rate → re-training.
 
-Built in phases (0–5). Phases 0–4 are done and deployed to AWS `eu-central-1` (both Next.js frontends live on Vercel); phase 5 (Feedback Loop) is a spec-only stub. See `README.md` for the architecture diagram and phase status table.
+Built in phases (0–5). All six are done and deployed to AWS `eu-central-1` (both Next.js frontends live on Vercel); phase 5 (Feedback Loop) is the `F1-Evaluation` λ in `InferenceStack`. Later work continues as numbered specs (`specs/006-*` onwards). See `README.md` for the architecture diagram and phase status table.
 
 ## Spec-Driven Development (read this before writing code)
 
@@ -74,7 +74,7 @@ pnpm workspaces: `apps/*`, `infra`, `packages/*`. The `ml/` dir is **not** in th
 - `DataLayerStack` (Phase 0) — the S3 bucket. `RemovalPolicy.RETAIN` — it holds the only copy of the live archive; a stack destroy must never delete it.
 - `PipelineStack` (Phase 1) — the ingest path: DynamoDB `F1Live` (single-table, TTL, Streams, on-demand), SQS `F1-Events` + DLQ, 4 Lambdas, EventBridge rules, the shared SNS `f1-alerts` topic, CloudWatch dashboard + alarms.
 - `RealtimeStack` (Phase 2) — WebSocket API Gateway + 6 Lambdas (Connect/Disconnect/Authorizer/Subscribe/Fanout/Replay), `F1Connections` table, HMAC auth (`WS_TOKEN_SECRET` from SSM), `f1-realtime` dashboard. Fans the `F1Live` stream out to the dashboard.
-- `InferenceStack` (Phase 4) — the predictor: `F1Predictions` table (on-demand, **RETAIN, no TTL** — Phase 5 reads it back), a **Docker/Python** `DockerImageFunction` (XGBoost + Bedrock Claude Haiku 4.5, T-60min pre-race trigger via `Schedule-Sync`), and the `F1-Predictions-Api` Read-API (Node λ behind a CORS-scoped Function URL — the predictor frontend's only data path). `f1-inference` dashboard. Reads `models/<version>/{model.json,history.csv}` from the shared bucket — history is precomputed so inference only fetches the upcoming quali live (avoids FastF1/Ergast's 500-calls/h limit).
+- `InferenceStack` (Phase 4) — the predictor: `F1Predictions` table (on-demand, **RETAIN, no TTL** — Phase 5 reads it back), a **Docker/Python** `DockerImageFunction` (XGBoost + Bedrock Claude Haiku 4.5, T-60min pre-race trigger via `Schedule-Sync`), the `F1-Predictions-Api` Read-API (Node λ behind a CORS-scoped Function URL — the predictor frontend's only data path), and the Phase-5 `F1-Evaluation` λ (fired by the Archiver's `SessionArchived` event, scores predictions against the archive). `f1-inference` dashboard. Reads `models/<version>/{model.json,history.csv}` from the shared bucket — history is precomputed so inference only fetches the upcoming quali live (avoids FastF1/Ergast's 500-calls/h limit).
 
 **Ingest flow:** `Schedule-Sync λ` (daily 04:00 cron) reads OpenF1 `/sessions` and programs an aws-scheduler schedule per upcoming session → `Poller λ` (5s during sessions only, never 24/7) → `SQS+DLQ` → `Consumer λ` → DynamoDB `F1Live` + S3 `raw/sessions/.../parts/` → `Archiver λ` (15min cron) consolidates parts into one `.jsonl`.
 

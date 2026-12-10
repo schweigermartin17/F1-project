@@ -19,6 +19,7 @@ const REVALIDATE_SECONDS = 3600;
 const scheduleEnvelope = z.object({
   MRData: z.object({
     RaceTable: z.object({
+      season: z.string().optional(),
       Races: z.array(
         z.object({
           round: z.string(),
@@ -58,9 +59,30 @@ export interface ScheduledRace {
   lon?: number;
 }
 
-export async function getSeasonSchedule(): Promise<ScheduledRace[] | null> {
+type ScheduleRow = z.infer<typeof scheduleEnvelope>["MRData"]["RaceTable"]["Races"][number];
+
+function toScheduledRace(r: ScheduleRow): ScheduledRace {
+  const loc = r.Circuit?.Location;
+  const lat = loc?.lat ? Number(loc.lat) : undefined;
+  const lon = loc?.long ? Number(loc.long) : undefined;
+  return {
+    round: Number(r.round),
+    date: r.date,
+    name: r.raceName,
+    startsAt: r.time ? `${r.date}T${r.time}` : null,
+    ...(r.Circuit ? { circuitId: r.Circuit.circuitId, circuit: r.Circuit.circuitName } : {}),
+    ...(loc?.locality ? { locality: loc.locality } : {}),
+    ...(loc?.country ? { country: loc.country } : {}),
+    ...(lat !== undefined && !Number.isNaN(lat) ? { lat } : {}),
+    ...(lon !== undefined && !Number.isNaN(lon) ? { lon } : {}),
+  };
+}
+
+async function fetchSchedule(
+  season: number | "current",
+): Promise<{ season: number; races: ScheduledRace[] } | null> {
   try {
-    const res = await jolpicaFetch(`${BASE}/current/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/${season}/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });
@@ -68,25 +90,26 @@ export async function getSeasonSchedule(): Promise<ScheduledRace[] | null> {
     const json: unknown = await res.json();
     const parsed = scheduleEnvelope.safeParse(json);
     if (!parsed.success) return null;
-    return parsed.data.MRData.RaceTable.Races.map((r) => {
-      const loc = r.Circuit?.Location;
-      const lat = loc?.lat ? Number(loc.lat) : undefined;
-      const lon = loc?.long ? Number(loc.long) : undefined;
-      return {
-        round: Number(r.round),
-        date: r.date,
-        name: r.raceName,
-        startsAt: r.time ? `${r.date}T${r.time}` : null,
-        ...(r.Circuit ? { circuitId: r.Circuit.circuitId, circuit: r.Circuit.circuitName } : {}),
-        ...(loc?.locality ? { locality: loc.locality } : {}),
-        ...(loc?.country ? { country: loc.country } : {}),
-        ...(lat !== undefined && !Number.isNaN(lat) ? { lat } : {}),
-        ...(lon !== undefined && !Number.isNaN(lon) ? { lon } : {}),
-      };
-    });
+    const table = parsed.data.MRData.RaceTable;
+    const year = Number(table.season ?? table.Races[0]?.date.slice(0, 4) ?? season);
+    if (!Number.isInteger(year)) return null;
+    return { season: year, races: table.Races.map(toScheduledRace) };
   } catch {
     return null;
   }
+}
+
+/** The calendar of one season (spec 021: every caller names its season). */
+export async function getSeasonSchedule(season: number): Promise<ScheduledRace[] | null> {
+  return (await fetchSchedule(season))?.races ?? null;
+}
+
+/**
+ * The season Jolpica calls `current`, with its calendar: the only request that says `current`. Its answer
+ * decides which season is announced; the year comes from the answer, never from the clock.
+ */
+export function getCurrentSeason(): Promise<{ season: number; races: ScheduledRace[] } | null> {
+  return fetchSchedule("current");
 }
 
 /** Next race at-or-after `now`; once the season ends, the last race. Pure. */

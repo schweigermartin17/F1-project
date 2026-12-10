@@ -45,7 +45,7 @@ Zwei zusammenhängende Systeme, die eine gemeinsame Datenpipeline teilen:
                            │   ┌──────────────┐         ┌──────────────┐
                            │   │  WebSocket   │ ✅      │  Training    │ ✅ (Phase 3)
                            │   │  API Gateway │ (Ph. 2) │  (FastF1 +   │ trainiert
-                           │   │  +5 λ +auth  │ live    │   XGBoost)   │
+                           │   │  6 λ m. Auth │ live    │   XGBoost)   │
                            │   └──────┬───────┘         │              │
                            │          │                 └──────┬───────┘
                            │          ▼                        │
@@ -94,7 +94,7 @@ Querschnitt (alle Phasen):
 - Geteilte Typen: packages/shared (Zod)     ✅ S3-Pfade + 6 OpenF1-Schemas + DDB-Keys
 - CI: GitHub Actions (lint+typecheck+test)  ✅ grün auf main
 - Cost-Guards: AWS Budget 5 USD/Monat       ✅ aktiv (50%/100% Alarme)
-- Observability: CloudWatch Dashboards      ✅ f1-pipeline + f1-realtime + f1-inference, 13 Alarme via SNS
+- Observability: CloudWatch Dashboards      ✅ f1-pipeline + f1-realtime + f1-inference, 17 Alarme via SNS
 ```
 
 ## Feedback Loop (Phase 5)
@@ -160,7 +160,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | --- | ---------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0   | [Foundation](specs/000-foundation/spec.md)                             | ✅ done     | Monorepo + AWS-Setup + CDK + S3-Layout (deployed in eu-central-1)                                                                                                                                                                                                                                                                                                                                           |
 | 1   | [Data Pipeline](specs/001-data-pipeline/spec.md)                       | ✅ deployed | OpenF1 → SQS → Lambda → DynamoDB + S3 (live since 2026-05-30)                                                                                                                                                                                                                                                                                                                                               |
-| 2   | [Live Dashboard](specs/002-dashboard/spec.md)                          | ✅ deployed | F1-Realtime-Stack (WebSocket-API, 5 λ, HMAC-Auth) + Next.js/visx-Frontend live auf Vercel                                                                                                                                                                                                                                                                                                                   |
+| 2   | [Live Dashboard](specs/002-dashboard/spec.md)                          | ✅ deployed | F1-Realtime-Stack (WebSocket-API, 6 λ, HMAC-Auth) + Next.js/visx-Frontend live auf Vercel                                                                                                                                                                                                                                                                                                                   |
 | 3   | [ML Model](specs/003-ml-model/spec.md)                                 | ✅ done     | XGBoost-Podium-Classifier (ROC-AUC 0.93 · Log-Loss 0.28, Test 2025) + SHAP, Artefakt `models/0.1.0/` in S3                                                                                                                                                                                                                                                                                                  |
 | 4   | [Inference + Bedrock](specs/004-inference-bedrock/spec.md)             | ✅ deployed | F1-Inference-Stack (Docker-λ: XGBoost + Bedrock/Claude Haiku 4.5, T-60min-Trigger) + Read-API + Predictor-Frontend live auf Vercel                                                                                                                                                                                                                                                                          |
 | 5   | [Feedback Loop](specs/005-feedback-loop/spec.md)                       | ✅ deployed | Evaluation-λ (Archiver-Event → Vorhersage vs. S3-Archiv → Hit-Rate/Brier in DDB) + Saison-Chart im Predictor + Re-Training-Runbook; live in eu-central-1, ≥3 ausgewertete Rennen akkumulieren über die Saison                                                                                                                                                                                               |
@@ -179,6 +179,8 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 17 | [Neues Design](specs/017-redesign/spec.md) | ✅ deployed | Beide Seiten neu gestaltet („Pit Wall“): helle Seite, dunkle Zeitenmonitore für Daten, Vorhersage als Timing-Tower, gemeinsame Kopfzeile und Schrift (Archivo) aus `@f1/shared` |
 | 18 | [Neu-Training 2026](specs/018-retrain-2026/spec.md) | ✅ deployed | Teamform ohne Leck, `scripts/retrain.py` mit Rücktest und Freigabe-Prüfung (Kandidat 0.3.0 nicht besser als 0.2.2, nicht veröffentlicht), Quali-Zeiten aus OpenF1, Begründungen nennen den gezeigten Prozentwert |
 | 19 | [Wächter](specs/019-waechter/spec.md) | ✅ läuft | Täglicher Soll-Ist-Abgleich der letzten Rennen gegen die öffentliche API; bei einer Lücke eine Erinnerung aufs Handy |
+| 20 | [Infrastruktur-Härtung](specs/020-infra-hardening/spec.md) | 🔧 Code fertig, Deploy offen | Archiv ohne Ablaufdatum, Replay im Takt der Session (Zeitstempel jeder Zeile statt Abholzeit), ein Archiv-Part pro Session, Alarme für unvollständigen Ingest, Read-API-5xx und Archiver, Concurrency-Deckel für Replay und Read-API, Scheduler-Rechte auf eigene Zeitpläne begrenzt. Die genannten 17 Alarme gelten ab diesem Deploy (bis dahin 15) |
+| 21 | [Saison das ganze Jahr](specs/021-year-round-season/spec.md) | 🔧 Code fertig, Deploy offen | In der Winterpause zeigen beide Seiten die letzte Saison mit Ergebnissen statt leerer Ansichten; Saisonwahl über `?season=` in der URL; Favicon, Vorschaubild, deutsche Titel, Fehler- und 404-Seiten. Für richtige Vorschau-Links muss `NEXT_PUBLIC_SITE_URL` je App in Vercel gesetzt sein |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 
@@ -285,8 +287,8 @@ Nach Schritt 6+7 existieren in deinem Account (alle 4 Stacks):
 - DDB Tables `F1Live` (Streams, TTL 24h) + `F1Connections` (TTL 2h) + `F1Predictions` (on-demand, RETAIN, **kein** TTL — Phase 5 liest sie zurück)
 - SQS `F1-Events` + DLQ
 - API Gateway WebSocket `F1-Realtime` (Stage `live`) + Lambda Function URL für die Predictions-Read-API (CORS-scoped, no-auth)
-- 12 Lambdas — 4 Pipeline (Ingest/Consumer/Archiver/Schedule-Sync) · 6 WS (Connect/Disconnect/Authorizer/Subscribe/Fanout/Replay) · `F1-Inference` (Docker/Python: XGBoost + Bedrock) · `F1-Predictions-Api` (Node, Read-API)
-- CloudWatch Dashboards `f1-pipeline` + `f1-realtime` + `f1-inference`, 11 Alarme, SNS-Topic `f1-alerts`
+- 13 Lambdas — 4 Pipeline (Ingest/Consumer/Archiver/Schedule-Sync) · 6 WS (Connect/Disconnect/Authorizer/Subscribe/Fanout/Replay) · `F1-Inference` (Docker/Python: XGBoost + Bedrock) · `F1-Predictions-Api` (Node, Read-API) · `F1-Evaluation` (Node, Feedback Loop)
+- CloudWatch Dashboards `f1-pipeline` + `f1-realtime` + `f1-inference`, 17 Alarme (8 Pipeline · 3 Realtime · 6 Inference), SNS-Topic `f1-alerts`
 
 Beide Frontends werden separat auf Vercel deployed (je ein Projekt, eigenes Root Directory):
 

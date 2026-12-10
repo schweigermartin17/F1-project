@@ -315,3 +315,51 @@ describe("RealtimeStack — IAM least privilege (T7)", () => {
     expect(keys).toEqual(["$connect", "$disconnect", "replayStart", "replayStop", "subscribe"]);
   });
 });
+
+describe("RealtimeStack — cost ceilings (spec 020)", () => {
+  const replayFn = (): Record<string, unknown> => {
+    const fns = synth().findResources("AWS::Lambda::Function", {
+      Properties: { FunctionName: "F1-WS-Replay" },
+    });
+    return (Object.values(fns)[0]?.Properties ?? {}) as Record<string, unknown>;
+  };
+
+  it("caps the replay lambda at a small reserved concurrency", () => {
+    const reserved = replayFn()["ReservedConcurrentExecutions"];
+    expect(typeof reserved).toBe("number");
+    // at least 2: a running replay holds one slot, replayStop needs another
+    expect(reserved).toBeGreaterThanOrEqual(2);
+    expect(reserved).toBeLessThanOrEqual(5);
+  });
+
+  it("does not queue throttled replay invocations for hours, and never re-plays a failed chunk", () => {
+    synth().hasResourceProperties("AWS::Lambda::EventInvokeConfig", {
+      MaximumRetryAttempts: 0,
+      MaximumEventAgeInSeconds: 60,
+    });
+  });
+
+  it("leaves the live path uncapped — fanout must keep up with the stream", () => {
+    const fns = synth().findResources("AWS::Lambda::Function", {
+      Properties: { FunctionName: "F1-WS-Fanout" },
+    });
+    expect(Object.values(fns)[0]?.Properties?.ReservedConcurrentExecutions).toBeUndefined();
+  });
+
+  it("throttles the WebSocket stage", () => {
+    const stages = synth().findResources("AWS::ApiGatewayV2::Stage");
+    const settings = Object.values(stages)[0]?.Properties?.DefaultRouteSettings as
+      | { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }
+      | undefined;
+    expect(settings?.ThrottlingRateLimit).toBeGreaterThan(0);
+    expect(settings?.ThrottlingRateLimit).toBeLessThanOrEqual(20);
+    expect(settings?.ThrottlingBurstLimit).toBeGreaterThanOrEqual(settings!.ThrottlingRateLimit!);
+    expect(settings?.ThrottlingBurstLimit).toBeLessThanOrEqual(50);
+  });
+});
+
+describe("RealtimeStack — the numbers the docs quote (spec 020)", () => {
+  it("has exactly three alarms", () => {
+    synth().resourceCountIs("AWS::CloudWatch::Alarm", 3);
+  });
+});

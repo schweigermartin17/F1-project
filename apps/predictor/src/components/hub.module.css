@@ -125,6 +125,12 @@
 
 /* ── Round selector ────────────────────────────────────────────────────── */
 
+.selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+}
+
 .roundSelector {
   display: inline-flex;
   flex-direction: column;
@@ -730,6 +736,20 @@
   margin-bottom: var(--space-xl);
   background: var(--surface);
   font-size: 0.9375rem;
+}
+
+/* Where the season stands (spec 021): a plain sentence with an ink marker, first thing on the page. */
+.seasonNotice {
+  max-width: none;
+  margin-bottom: var(--space-xl);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--surface);
+  box-shadow: inset 5px 0 0 var(--border-strong);
+}
+
+/* The notice already separates; the weekend header right below it needs no extra gap. */
+.seasonNotice + .header {
+  margin-top: 0;
 }
 
 .empty {

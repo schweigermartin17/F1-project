@@ -107,7 +107,14 @@ const RaceSchema = z.object({
 });
 
 const scheduleEnvelope = z.object({
-  MRData: z.object({ RaceTable: z.object({ Races: z.array(RaceSchema) }) }),
+  MRData: z.object({
+    RaceTable: z.object({ season: z.string().optional(), Races: z.array(RaceSchema) }),
+  }),
+});
+
+// Deliberately loose: the probe only asks whether a season has any standings at all (spec 021).
+const standingsProbeEnvelope = z.object({
+  MRData: z.object({ StandingsTable: z.object({ StandingsLists: z.array(z.unknown()) }) }),
 });
 
 const resultsEnvelope = z.object({
@@ -196,9 +203,14 @@ function toRaceMeta(r: z.infer<typeof RaceSchema>): RaceMeta {
 }
 
 // ─── Public data accessors ───────────────────────────────────────────────────
+//
+// Every accessor names its season (spec 021). `current` is asked for in exactly one place,
+// `getCurrentSeason`, whose only job is to find out which season is announced.
 
-export async function getDriverStandings(): Promise<DriverStanding[] | null> {
-  const data = await fetchJolpica("current/driverstandings/?format=json", driverStandingsEnvelope);
+const driverStandingsPath = (season: number): string => `${season}/driverstandings/?format=json`;
+
+export async function getDriverStandings(season: number): Promise<DriverStanding[] | null> {
+  const data = await fetchJolpica(driverStandingsPath(season), driverStandingsEnvelope);
   const list = data?.MRData.StandingsTable.StandingsLists[0]?.DriverStandings;
   if (!list) return null;
   return list.map((s) => ({
@@ -212,9 +224,20 @@ export async function getDriverStandings(): Promise<DriverStanding[] | null> {
   }));
 }
 
-export async function getConstructorStandings(): Promise<ConstructorStanding[] | null> {
+/**
+ * Whether a season has a classified race: true, false, or null when the source gave no answer.
+ * Same URL and options as `getDriverStandings`, so the fetch cache answers both from one request.
+ */
+export async function hasSeasonResults(season: number): Promise<boolean | null> {
+  const data = await fetchJolpica(driverStandingsPath(season), standingsProbeEnvelope);
+  return data ? data.MRData.StandingsTable.StandingsLists.length > 0 : null;
+}
+
+export async function getConstructorStandings(
+  season: number,
+): Promise<ConstructorStanding[] | null> {
   const data = await fetchJolpica(
-    "current/constructorstandings/?format=json",
+    `${season}/constructorstandings/?format=json`,
     constructorStandingsEnvelope,
   );
   const list = data?.MRData.StandingsTable.StandingsLists[0]?.ConstructorStandings;
@@ -228,15 +251,30 @@ export async function getConstructorStandings(): Promise<ConstructorStanding[] |
   }));
 }
 
-export async function getSchedule(): Promise<RaceMeta[] | null> {
-  const data = await fetchJolpica("current/?format=json", scheduleEnvelope);
+export async function getSchedule(season: number): Promise<RaceMeta[] | null> {
+  const data = await fetchJolpica(`${season}/?format=json`, scheduleEnvelope);
   const races = data?.MRData.RaceTable.Races;
   if (!races) return null;
   return races.map(toRaceMeta);
 }
 
-export async function getLastResults(): Promise<LastRace | null> {
-  const data = await fetchJolpica("current/last/results/?format=json", resultsEnvelope);
+/** The season Jolpica calls `current`, with its calendar. The year comes from the answer, never from the clock. */
+export interface CurrentSeason {
+  season: number;
+  races: RaceMeta[];
+}
+
+export async function getCurrentSeason(): Promise<CurrentSeason | null> {
+  const data = await fetchJolpica("current/?format=json", scheduleEnvelope);
+  if (!data) return null;
+  const table = data.MRData.RaceTable;
+  const season = Number(table.season ?? table.Races[0]?.date.slice(0, 4));
+  if (!Number.isInteger(season)) return null;
+  return { season, races: table.Races.map(toRaceMeta) };
+}
+
+export async function getLastResults(season: number): Promise<LastRace | null> {
+  const data = await fetchJolpica(`${season}/last/results/?format=json`, resultsEnvelope);
   const race = data?.MRData.RaceTable.Races[0];
   if (!race) return null;
   return {

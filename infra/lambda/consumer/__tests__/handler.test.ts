@@ -302,3 +302,52 @@ describe("consumeBatch — duplicate keys within one batch", () => {
     expect(m.emitMetric).not.toHaveBeenCalledWith("ConsumerDuplicateRows", expect.anything());
   });
 });
+
+describe("consumeBatch — one archive part per session (spec 020)", () => {
+  const forSession = (session: string, event: PipelineEvent): PipelineEvent => ({
+    ...event,
+    session_id: session,
+  });
+
+  it("splits a batch that carries two sessions into two parts, each with only its own lines", async () => {
+    const m = makeMocks();
+    const event = {
+      Records: [
+        msg("m1", forSession("11291", makeEvent("position", [positionRow(63, 1)]))),
+        msg("m2", forSession("11300", makeEvent("position", [positionRow(81, 1)]))),
+        msg("m3", forSession("11291", makeEvent("laps", [lapRow(63, 2)]))),
+      ],
+    };
+
+    const result = await consumeBatch(event, m.deps);
+
+    expect(result.archived).toBe(3);
+    expect(m.putObject).toHaveBeenCalledTimes(2);
+    const parts = new Map(
+      m.putObject.mock.calls.map(([key, body]) => [
+        (key as string).split("/")[3],
+        (body as string)
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => (JSON.parse(l) as PipelineEvent).session_id),
+      ]),
+    );
+    expect(parts.get("11291")).toEqual(["11291", "11291"]);
+    expect(parts.get("11300")).toEqual(["11300"]);
+  });
+
+  it("fails the whole batch when the second session's part cannot be written", async () => {
+    const m = makeMocks();
+    m.putObject.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("S3 down"));
+    const event = {
+      Records: [
+        msg("m1", forSession("11291", makeEvent("position", [positionRow(63, 1)]))),
+        msg("m2", forSession("11300", makeEvent("position", [positionRow(81, 1)]))),
+      ],
+    };
+
+    await expect(consumeBatch(event, m.deps)).rejects.toMatchObject({
+      batchItemFailures: [{ itemIdentifier: "m1" }, { itemIdentifier: "m2" }],
+    });
+  });
+});

@@ -244,6 +244,26 @@ describe("InferenceStack — alarms + dashboard (Constitution VIII)", () => {
       ComparisonOperator: "GreaterThanThreshold",
     });
   });
+
+  // spec 020: the λ catches every error and answers 500, so its Lambda `Errors`
+  // metric stays at zero while the page is broken. The alarm has to watch the
+  // function URL's 5xx responses instead.
+  it("measures the read-API error rate in 5xx responses, not Lambda errors", () => {
+    const alarms = synth().findResources("AWS::CloudWatch::Alarm", {
+      Properties: { AlarmName: "F1-Predictions-Api-ErrorRate" },
+    });
+    const [alarm] = Object.values(alarms);
+    const metrics = (alarm?.Properties?.Metrics ?? []) as Array<{
+      MetricStat?: { Metric: { Namespace: string; MetricName: string }; Stat: string };
+    }>;
+    const names = metrics.flatMap((m) => (m.MetricStat ? [m.MetricStat.Metric.MetricName] : []));
+    expect(names.sort()).toEqual(["Url5xxCount", "UrlRequestCount"]);
+    expect(metrics.filter((m) => m.MetricStat).every((m) => m.MetricStat!.Stat === "Sum")).toBe(
+      true,
+    );
+    expect(JSON.stringify(alarm)).toContain("PredictionsApiFn");
+    expect(alarm?.Properties?.AlarmActions).toBeDefined();
+  });
 });
 
 describe("InferenceStack — read-API", () => {
@@ -333,5 +353,40 @@ describe("InferenceStack — evaluation lambda (Phase 5 feedback loop)", () => {
       FunctionName: "F1-Evaluation",
       Tags: Match.arrayWith([Match.objectLike({ Key: "Phase", Value: "5" })]),
     });
+  });
+});
+
+describe("InferenceStack — cost ceiling on the public read-API (spec 020)", () => {
+  it("caps the read-API at a small reserved concurrency", () => {
+    const fns = synth().findResources("AWS::Lambda::Function", {
+      Properties: { FunctionName: "F1-Predictions-Api" },
+    });
+    const reserved = Object.values(fns)[0]?.Properties?.ReservedConcurrentExecutions as unknown;
+    expect(typeof reserved).toBe("number");
+    expect(reserved).toBeGreaterThanOrEqual(2); // a page load makes two parallel requests
+    expect(reserved).toBeLessThanOrEqual(10);
+  });
+
+  it("does not reserve concurrency for the scheduled lambdas", () => {
+    for (const name of [INFERENCE_FN_NAME, "F1-Evaluation"]) {
+      const fns = synth().findResources("AWS::Lambda::Function", {
+        Properties: { FunctionName: name },
+      });
+      expect(Object.values(fns)[0]?.Properties?.ReservedConcurrentExecutions).toBeUndefined();
+    }
+  });
+});
+
+describe("InferenceStack — the numbers the docs quote (spec 020)", () => {
+  it("has exactly three application lambdas", () => {
+    const names = Object.values(synth().findResources("AWS::Lambda::Function"))
+      .map((f) => f.Properties?.FunctionName)
+      .filter((n): n is string => typeof n === "string")
+      .sort();
+    expect(names).toEqual(["F1-Evaluation", "F1-Inference", "F1-Predictions-Api"]);
+  });
+
+  it("has exactly six alarms", () => {
+    synth().resourceCountIs("AWS::CloudWatch::Alarm", 6);
   });
 });

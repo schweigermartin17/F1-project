@@ -83,6 +83,13 @@ describe("SeasonReview", () => {
     expect(screen.getAllByText("nicht ausgewertet")).toHaveLength(1);
   });
 
+  it("keeps a pinned season in the race links", () => {
+    render(<SeasonReview review={review} standings={standings} seasonParam={2026} />);
+    expect(screen.getByRole("link", { name: "Australian" }).getAttribute("href")).toBe(
+      "?season=2026&round=1",
+    );
+  });
+
   it("says which predictions were computed after the race", () => {
     const races = review.races.map((r) => (r.round === 2 ? { ...r, backfilled: true } : r));
     render(

@@ -47,6 +47,19 @@ const METRIC_NAMESPACE = "F1/Inference";
  * infra/lambda/evaluation/index.ts — keep in sync. */
 const EVALUATION_METRIC_NAMESPACE = "F1/Evaluation";
 
+/**
+ * Ceiling for the public read-API (spec 020, Constitution IV). The Function
+ * URL needs no credentials, so anyone can call it; without a limit the only
+ * bound was the account's concurrency. Five: a page load makes two requests in
+ * parallel, responses are cached for 60 s, a request takes milliseconds. Above
+ * it the URL answers 429. It bounds parallelism, not the number of requests —
+ * a single slot still serves dozens a second.
+ *
+ * Reserved concurrency is taken out of the account's pool; Lambda refuses the
+ * deployment if fewer than 100 unreserved executions would remain.
+ */
+const READ_API_RESERVED_CONCURRENCY = 5;
+
 /** Known names so PipelineStack's schedule-sync can build the ARNs without a
  * cross-stack reference (which would create a Pipeline↔Inference cycle). */
 export const INFERENCE_FN_NAME = "F1-Inference";
@@ -333,6 +346,7 @@ export class InferenceStack extends Stack {
       logRetention: logs.RetentionDays.THREE_MONTHS,
       memorySize: 256,
       timeout: Duration.seconds(10),
+      reservedConcurrentExecutions: READ_API_RESERVED_CONCURRENCY,
       bundling: {
         format: OutputFormat.ESM,
         target: "node20",
@@ -422,15 +436,26 @@ export class InferenceStack extends Stack {
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alertAction);
 
-    // 3. Read-API error rate — the frontend's only data path; >5% errored
-    // invocations over 5 min means the predictor page is broken.
+    // 3. Read-API error rate — the frontend's only data path; >5% of the
+    // requests answered 5xx over 5 min means the predictor page is broken.
+    // Measured on the Function URL, not on Lambda `Errors` (spec 020): the λ
+    // catches every exception and answers 500 itself, so `Errors` stayed at
+    // zero while the page was down. Url5xxCount also counts crashes/timeouts.
+    const readApiUrlMetric = (metricName: string): cloudwatch.Metric =>
+      new cloudwatch.Metric({
+        namespace: "AWS/Lambda",
+        metricName,
+        dimensionsMap: { FunctionName: this.readApiFn.functionName },
+        statistic: "Sum",
+        period: Duration.minutes(5),
+      });
     new cloudwatch.Alarm(this, "ReadApiErrorRateAlarm", {
       alarmName: "F1-Predictions-Api-ErrorRate",
       metric: new cloudwatch.MathExpression({
-        expression: "errors / IF(invocations > 0, invocations, 1) * 100",
+        expression: "errors / IF(requests > 0, requests, 1) * 100",
         usingMetrics: {
-          errors: this.readApiFn.metricErrors({ period: Duration.minutes(5) }),
-          invocations: this.readApiFn.metricInvocations({ period: Duration.minutes(5) }),
+          errors: readApiUrlMetric("Url5xxCount"),
+          requests: readApiUrlMetric("UrlRequestCount"),
         },
         period: Duration.minutes(5),
       }),

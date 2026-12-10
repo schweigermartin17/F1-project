@@ -5,6 +5,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { BatchWriteCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { SQSBatchResponse, SQSEvent } from "aws-lambda";
 
+import { batchWriteAll } from "./batch-write.js";
 import { consumeBatch } from "./handler.js";
 
 const TABLE_NAME = process.env["LIVE_TABLE_NAME"];
@@ -16,17 +17,21 @@ const ddbClient = new DynamoDBClient({});
 const ddb = DynamoDBDocumentClient.from(ddbClient);
 const s3 = new S3Client({});
 
-/** DDB BatchWriteItem caps at 25 items per request; we chunk and ignore unprocessed for now. */
-async function batchWriteAll(items: Array<Record<string, unknown>>): Promise<void> {
-  for (let i = 0; i < items.length; i += 25) {
-    const chunk = items.slice(i, i + 25);
-    await ddb.send(
-      new BatchWriteCommand({
-        RequestItems: { [TABLE_NAME!]: chunk.map((Item) => ({ PutRequest: { Item } })) },
-      }),
-    );
-  }
+/** One BatchWriteItem call; hands back what DynamoDB did not process (see batch-write.ts). */
+async function sendBatch(
+  items: Array<Record<string, unknown>>,
+): Promise<Array<Record<string, unknown>>> {
+  const res = await ddb.send(
+    new BatchWriteCommand({
+      RequestItems: { [TABLE_NAME!]: items.map((Item) => ({ PutRequest: { Item } })) },
+    }),
+  );
+  return (res.UnprocessedItems?.[TABLE_NAME!] ?? []).flatMap((r) =>
+    r.PutRequest?.Item ? [r.PutRequest.Item] : [],
+  );
 }
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
   const metrics: Array<{ name: string; value: number; dim?: Record<string, string> }> = [];
@@ -35,7 +40,7 @@ export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
     const result = await consumeBatch(
       { Records: event.Records.map((r) => ({ messageId: r.messageId, body: r.body })) },
       {
-        putItems: batchWriteAll,
+        putItems: (items) => batchWriteAll(items, { send: sendBatch, sleep }),
         putObject: async (Key, Body) => {
           await s3.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key, Body }));
         },

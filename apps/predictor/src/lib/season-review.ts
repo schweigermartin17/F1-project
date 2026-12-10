@@ -9,7 +9,7 @@
  */
 
 import type { SeasonEvaluationResponse } from "@f1/shared";
-import { fromSnapshot, JOLPICA_BASE, snapshotInfo } from "@f1/shared/jolpica";
+import { fromSnapshot, JOLPICA_BASE, snapshotLastRound } from "@f1/shared/jolpica";
 
 import {
   type ActualSlot,
@@ -73,14 +73,15 @@ export function isSeasonOver(schedule: ReadonlyArray<ScheduledRace>, now: Date):
   return schedule.length > 0 && schedule.every((r) => raceHasHappened(r.date, now));
 }
 
-/** Podium and grid for each round the snapshot holds. */
+/** Podium and grid for each round the snapshot holds of that season; empty for a season it does not hold. */
 export function loadSeasonRounds(
   season: number,
   schedule: ReadonlyArray<ScheduledRace>,
 ): RoundData[] {
-  if (season !== snapshotInfo.season) return [];
+  const lastRound = snapshotLastRound(season);
+  if (lastRound === null) return [];
   return schedule
-    .filter((r) => r.round <= snapshotInfo.lastRound)
+    .filter((r) => r.round <= lastRound)
     .map((r) => {
       const base = `${JOLPICA_BASE}/${season}/${r.round}`;
       return {
@@ -176,6 +177,14 @@ export function buildSeasonReview(
     modelRounds,
     backfilledRounds,
   };
+}
+
+/**
+ * Whether a review has anything to tell: at least one podium. A season that is neither in the snapshot nor
+ * evaluated has none, and the page then says so instead of printing an empty table (spec 021).
+ */
+export function hasReviewData(review: SeasonReview): boolean {
+  return review.races.some((r) => r.podium.length > 0);
 }
 
 /** `[12, 13, 14, 17]` → `"12–14 und 17"`. Pure. */

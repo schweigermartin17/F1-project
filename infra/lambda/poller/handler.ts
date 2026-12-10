@@ -198,6 +198,52 @@ export interface IngestSummary extends PollerSummary {
   still_live: boolean;
 }
 
+/** `msg` of the error line an incomplete ingest logs. PipelineStack's metric
+ * filter matches on exactly this value — it imports the constant. */
+export const INGEST_INCOMPLETE_MSG = "ingest.incomplete";
+
+export interface IngestIncompleteLog {
+  level: "error";
+  msg: typeof INGEST_INCOMPLETE_MSG;
+  session_key: number;
+  /** Every endpoint that did not make it into the archive, with the reason. */
+  missing: Partial<Record<OpenF1DataEndpoint, "skipped" | "schema-fail" | "http-fail">>;
+  schema_failures: number;
+  http_failures: number;
+}
+
+/**
+ * The structured error line for an ingest that left endpoints out — a schema
+ * that drifted, an HTTP failure, or the deadline cutting the pass short — or
+ * `null` if the session is complete (spec 020).
+ *
+ * Before, such a run returned `ok: false` and nothing else happened: the
+ * archive was consolidated as if it were final and nobody was told
+ * (Constitution VI: drift must fail loudly; VIII). The line feeds a metric
+ * filter and the `F1-Ingest-Incomplete` alarm. The λ deliberately does not
+ * throw: a retry would send the endpoints that did succeed a second time.
+ *
+ * A session that is still live is left out here — that case throws already
+ * and is redriven as a whole.
+ */
+export function ingestIncompleteLog(summary: IngestSummary): IngestIncompleteLog | null {
+  if (summary.still_live) return null;
+  const missing: IngestIncompleteLog["missing"] = {};
+  for (const endpoint of OPENF1_DATA_ENDPOINTS) {
+    const status = summary.endpoints[endpoint];
+    if (status !== "ok") missing[endpoint] = status;
+  }
+  if (Object.keys(missing).length === 0) return null;
+  return {
+    level: "error",
+    msg: INGEST_INCOMPLETE_MSG,
+    session_key: summary.session_key,
+    missing,
+    schema_failures: summary.schema_failures,
+    http_failures: summary.http_failures,
+  };
+}
+
 export async function ingestSession(
   event: PollerEvent,
   deps: PollerDeps,

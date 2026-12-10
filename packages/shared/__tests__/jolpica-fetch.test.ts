@@ -7,6 +7,8 @@ import {
   jolpicaFetch,
   snapshotInfo,
   snapshotKey,
+  snapshotLastRound,
+  snapshotSeasons,
 } from "../src/jolpica-fetch.js";
 
 const url = (path: string) => `${JOLPICA_BASE}/${path}`;
@@ -14,19 +16,46 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("snapshotKey", () => {
+  const one = { "2026": { lastRound: 23 } };
+
   it("maps current and last to the stored season and round", () => {
-    expect(snapshotKey(url("current/?format=json"), 2026, 23)).toEqual({
-      key: "2026",
-      limit: null,
-    });
-    expect(snapshotKey(url("current/driverStandings/?format=json"), 2026, 23).key).toBe(
+    expect(snapshotKey(url("current/?format=json"), one)).toEqual({ key: "2026", limit: null });
+    expect(snapshotKey(url("current/driverStandings/?format=json"), one).key).toBe(
       "2026/driverstandings",
     );
-    expect(snapshotKey(url("current/last/results/?format=json&limit=3"), 2026, 23)).toEqual({
+    expect(snapshotKey(url("current/last/results/?format=json&limit=3"), one)).toEqual({
       key: "2026/23/results",
       limit: 3,
     });
-    expect(snapshotKey(url("2026/5/qualifying.json"), 2026, 23).key).toBe("2026/5/qualifying");
+    expect(snapshotKey(url("2026/5/qualifying.json"), one).key).toBe("2026/5/qualifying");
+  });
+
+  it("with several seasons: current is the newest, last belongs to the season named", () => {
+    const two = { "2026": { lastRound: 23 }, "2027": { lastRound: 0 } };
+    expect(snapshotKey(url("current/?format=json"), two).key).toBe("2027");
+    expect(snapshotKey(url("2026/?format=json"), two).key).toBe("2026");
+    expect(snapshotKey(url("2026/driverstandings/"), two).key).toBe("2026/driverstandings");
+    expect(snapshotKey(url("2026/last/results/"), two).key).toBe("2026/23/results");
+    // A season without a driven round has no last race; the key matches nothing.
+    expect(snapshotKey(url("current/last/results/"), two).key).toBe("2027/last/results");
+    expect(snapshotKey(url("2025/last/results/"), two).key).toBe("2025/last/results");
+  });
+});
+
+describe("stored seasons", () => {
+  it("lists the season of a snapshot written before spec 021", () => {
+    expect(snapshotSeasons[String(snapshotInfo.season)]?.lastRound).toBe(snapshotInfo.lastRound);
+    expect(snapshotLastRound(snapshotInfo.season)).toBe(snapshotInfo.lastRound);
+    expect(snapshotLastRound(1950)).toBeNull();
+  });
+
+  it("answers an explicit season exactly like current", () => {
+    for (const path of ["", "driverstandings/", "constructorstandings/", "last/results/"]) {
+      expect(fromSnapshot(url(`${snapshotInfo.season}/${path}`)), path).toEqual(
+        fromSnapshot(url(`current/${path}`)),
+      );
+      expect(fromSnapshot(url(`${snapshotInfo.season}/${path}`)), path).not.toBeNull();
+    }
   });
 });
 

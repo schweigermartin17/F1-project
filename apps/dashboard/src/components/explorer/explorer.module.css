@@ -28,6 +28,16 @@
   min-width: 0;
 }
 
+/* The race select shares a row with the season select on a phone instead of adding one (spec 021). */
+.groupRace {
+  flex: 1 1 10rem;
+  max-width: 22rem;
+}
+
+.groupRace .select {
+  width: 100%;
+}
+
 .groupLabel {
   font-size: 0.875rem;
   font-weight: 600;

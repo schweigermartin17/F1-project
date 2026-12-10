@@ -37,6 +37,28 @@ const lambdaDir = (sub: string): string => path.resolve(__dirname, "..", "lambda
  */
 const WS_TOKEN_SECRET_PARAM = "/f1/ws-token-secret";
 
+/**
+ * Cost ceilings (spec 020, Constitution IV).
+ *
+ * Every visitor can start a replay, and a replay is a chain of invocations
+ * that lasts as long as the session it plays. Without a limit the only bound
+ * was the account's concurrency. Three slots: two replays at once, plus room
+ * for the short replayStart/replayStop calls, which run on the same function —
+ * with fewer than two a running replay could not be stopped. Worst case, all
+ * three busy for a whole month: 3 × 0.5 GB × 2.6 M s ≈ 52 $.
+ *
+ * Reserved concurrency is taken out of the account's pool; Lambda refuses the
+ * deployment if fewer than 100 unreserved executions would remain.
+ */
+const REPLAY_RESERVED_CONCURRENCY = 3;
+
+/**
+ * Requests per second for the whole stage, all routes and clients together.
+ * A dashboard sends one message to subscribe and one to start a replay, so
+ * five a second is far above honest use and far below what a script can send.
+ */
+const WS_THROTTLE = { rateLimit: 5, burstLimit: 10 };
+
 export interface RealtimeStackProps extends StackProps {
   /** F1Live table from PipelineStack — its stream feeds the fanout λ (T5). */
   readonly liveTable: ITableV2;
@@ -200,6 +222,7 @@ export class RealtimeStack extends Stack {
       webSocketApi: this.webSocketApi,
       stageName: "live",
       autoDeploy: true,
+      throttle: WS_THROTTLE,
     });
 
     // The wss:// endpoint to copy into the frontend's NEXT_PUBLIC_WS_URL.
@@ -283,11 +306,21 @@ export class RealtimeStack extends Stack {
       ...lambdaDefaults,
       memorySize: 512,
       timeout: Duration.minutes(15),
+      reservedConcurrentExecutions: REPLAY_RESERVED_CONCURRENCY,
       environment: {
         CONNECTIONS_TABLE_NAME: this.connectionsTable.tableName,
         DATA_BUCKET_NAME: this.dataBucket.bucketName,
         WS_CALLBACK_URL: this.webSocketStage.callbackUrl,
       },
+    });
+    // The chain runs on asynchronous self-invokes. By default Lambda keeps a
+    // throttled one for six hours and runs a failed one twice more. With the
+    // ceiling above that would start a replay long after it was asked for, and
+    // re-send a chunk that had already gone out. One minute is the shortest
+    // age Lambda offers and still bridges the moment a chunk hands over.
+    this.replayFn.configureAsyncInvoke({
+      retryAttempts: 0,
+      maxEventAge: Duration.minutes(1),
     });
     this.dataBucket.grantRead(this.replayFn, "raw/sessions/*");
     this.replayFn.addToRolePolicy(
