@@ -12,3 +12,27 @@
   border-radius: 3px;
   transform: rotate(45deg) translateY(-0.02em);
 }
+
+/*
+ * Every sport has a colour of its own (spec 028): `--sport` is the fill, bright enough for a dark
+ * screen; `--sport-ink` is the same hue darkened for text and marks on the light page.
+ */
+[data-sport="f1"] {
+  --sport: #ff4a3d;
+  --sport-ink: #ca1b27;
+}
+
+[data-sport="fussball"] {
+  --sport: #2fc77a;
+  --sport-ink: #0a6b3a;
+}
+
+[data-sport="football"] {
+  --sport: #f5a623;
+  --sport-ink: #7a5200;
+}
+
+[data-sport="skispringen"] {
+  --sport: #56b4ff;
+  --sport-ink: #1b5aa8;
+}

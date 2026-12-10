@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { bundesligaSeason, chooseMatchday, matchState, seasonLabel, zoneOf } from "./season";
+import {
+  bundesligaSeason,
+  chooseMatchday,
+  matchState,
+  seasonLabel,
+  tableFigures,
+  zoneOf,
+} from "./season";
 
 describe("bundesligaSeason", () => {
   it("names a season by its first year", () => {
@@ -60,5 +67,29 @@ describe("matchState", () => {
     expect(matchState({ kickoff: "2026-12-11T19:30:00Z", finished: true, score: null }, now)).toBe(
       "running",
     );
+  });
+});
+
+describe("tableFigures", () => {
+  const row = (shortName: string, points: number, goalsFor: number, goalsAgainst: number) => ({
+    shortName,
+    played: 2,
+    points,
+    goalsFor,
+    goalsAgainst,
+  });
+
+  it("names the lead, the best attack, the best defence and the goals per match", () => {
+    const figures = tableFigures([row("A", 6, 4, 1), row("B", 3, 5, 4), row("C", 0, 1, 5)]);
+    expect(figures).toEqual({
+      lead: 3,
+      bestAttack: { team: "B", goals: 5 },
+      bestDefence: { team: "A", goals: 1 },
+      goalsPerMatch: 3.3,
+    });
+  });
+
+  it("has nothing to say about an empty table", () => {
+    expect(tableFigures([])).toBeNull();
   });
 });

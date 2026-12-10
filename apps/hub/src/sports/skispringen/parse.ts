@@ -219,3 +219,16 @@ export const HILL_LABELS: Record<HillKind, string> = {
   L: "Großschanze",
   F: "Skifliegen",
 };
+
+/** Wins per athlete over the competitions held, most first; the earlier winner leads a tie (spec 028). */
+export function winTally(calendar: readonly Competition[]): { athlete: Athlete; wins: number }[] {
+  const tally = new Map<string, { athlete: Athlete; wins: number }>();
+  for (const c of calendar) {
+    const winner = c.podium[0];
+    if (!winner) continue;
+    const entry = tally.get(winner.name) ?? { athlete: winner, wins: 0 };
+    entry.wins += 1;
+    tally.set(winner.name, entry);
+  }
+  return [...tally.values()].sort((a, b) => b.wins - a.wins);
+}

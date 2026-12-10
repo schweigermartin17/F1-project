@@ -20,8 +20,8 @@ export async function loadSkispringenSummary(now: Date): Promise<SportSummary | 
       .map((c) => ({
         startsAt: `${c.date}T12:00:00Z`,
         allDay: true,
-        title: `${c.place}${c.kind ? ` · ${HILL_LABELS[c.kind]}` : ""}`,
-        detail: `Skispringen · Weltcup ${KLASSE_LABEL[klasse]}`,
+        title: `${c.place}, ${KLASSE_LABEL[klasse]}`,
+        detail: `Weltcup${c.kind ? ` · ${HILL_LABELS[c.kind]}` : ""}`,
       })),
   );
   return {
@@ -30,6 +30,7 @@ export async function loadSkispringenSummary(now: Date): Promise<SportSummary | 
       position: r.rank,
       name: r.name,
       value: `${r.points} Pkt`,
+      share: r.points / Math.max(1, cup.overall.maenner.rows[0]?.points ?? 0),
     })),
     last:
       last && winner

@@ -56,3 +56,40 @@ export function matchState(match: MatchLike, now: Date): MatchState {
   if (match.finished && match.score) return "finished";
   return Date.parse(match.kickoff) <= now.getTime() ? "running" : "upcoming";
 }
+
+export interface TableLike {
+  shortName: string;
+  played: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  points: number;
+}
+
+export interface TableFigures {
+  /** Points between first and second. */
+  lead: number;
+  bestAttack: { team: string; goals: number };
+  bestDefence: { team: string; goals: number };
+  /** Goals per match across the league, one decimal. */
+  goalsPerMatch: number;
+}
+
+/** What the table says beyond its order (spec 028). Null for an empty table. The first team wins a tie. */
+export function tableFigures(table: readonly TableLike[]): TableFigures | null {
+  const first = table[0];
+  if (!first) return null;
+  let attack = first;
+  let defence = first;
+  for (const row of table) {
+    if (row.goalsFor > attack.goalsFor) attack = row;
+    if (row.goalsAgainst < defence.goalsAgainst) defence = row;
+  }
+  const goals = table.reduce((sum, r) => sum + r.goalsFor, 0);
+  const matches = table.reduce((sum, r) => sum + r.played, 0) / 2;
+  return {
+    lead: first.points - (table[1]?.points ?? first.points),
+    bestAttack: { team: attack.shortName, goals: attack.goalsFor },
+    bestDefence: { team: defence.shortName, goals: defence.goalsAgainst },
+    goalsPerMatch: matches > 0 ? Math.round((goals / matches) * 10) / 10 : 0,
+  };
+}

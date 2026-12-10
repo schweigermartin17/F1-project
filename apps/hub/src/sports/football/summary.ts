@@ -1,6 +1,6 @@
 import type { SportSummary } from "../types";
 import { getScoreboard, getStandings } from "./espn";
-import { byRecord, recordText, REGULAR_WEEKS } from "./nfl";
+import { byRecord, recordText, REGULAR_WEEKS, winShare } from "./nfl";
 
 export async function loadFootballSummary(now: Date): Promise<SportSummary | null> {
   const [board, divisions] = await Promise.all([getScoreboard(), getStandings()]);
@@ -20,6 +20,7 @@ export async function loadFootballSummary(now: Date): Promise<SportSummary | nul
       position: i + 1,
       name: t.name,
       value: recordText(t.wins, t.losses, t.ties),
+      share: winShare(t),
     })),
     last: board
       ? {

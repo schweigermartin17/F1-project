@@ -31,6 +31,7 @@ export async function loadF1Summary(now: Date): Promise<SportSummary | null> {
       position: s.position,
       name: s.name,
       value: `${s.points} Pkt`,
+      share: Number(s.points) / Math.max(1, Number(standings?.[0]?.points ?? 0)),
     })),
     last: lastWinner
       ? { label: lastWinner.race, text: `Sieger: ${lastWinner.driver} (${lastWinner.constructor})` }
