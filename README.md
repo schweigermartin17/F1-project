@@ -177,6 +177,8 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 15 | [Robuste Pipeline](specs/015-pipeline-resilience/spec.md) | ✅ deployed | Zeitplan-Abgleich viermal täglich mit 96 h Vorausschau, Poller teilt große Nutzlasten, Archiver listet nur die letzten drei Tage, Logs 90 Tage |
 | 16 | [Training und Wetter aus OpenF1](specs/016-openf1-practice-weather/spec.md) | ✅ deployed | Trainings-Merkmale und Regen-Flag kommen aus OpenF1 statt aus FastF1, Teamnamen werden auf die Schreibweise der Historie abgebildet, Historie bis Saisonende 2026 (`0.2.2`) |
 | 17 | [Neues Design](specs/017-redesign/spec.md) | ✅ deployed | Beide Seiten neu gestaltet („Pit Wall“): helle Seite, dunkle Zeitenmonitore für Daten, Vorhersage als Timing-Tower, gemeinsame Kopfzeile und Schrift (Archivo) aus `@f1/shared` |
+| 18 | [Neu-Training 2026](specs/018-retrain-2026/spec.md) | ✅ deployed | Teamform ohne Leck, `scripts/retrain.py` mit Rücktest und Freigabe-Prüfung (Kandidat 0.3.0 nicht besser als 0.2.2, nicht veröffentlicht), Quali-Zeiten aus OpenF1, Begründungen nennen den gezeigten Prozentwert |
+| 19 | [Wächter](specs/019-waechter/spec.md) | ✅ läuft | Täglicher Soll-Ist-Abgleich der letzten Rennen gegen die öffentliche API; bei einer Lücke eine Erinnerung aufs Handy |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 

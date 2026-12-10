@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Copy to ~/Library/LaunchAgents/de.zentrale.f1-waechter.plist, fill in the two placeholders,
+     then: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.zentrale.f1-waechter.plist -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>de.zentrale.f1-waechter</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string>
+    <string>REPO_PATH/ops/waechter.py</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>F1_PREDICTIONS_API</key><string>PREDICTIONS_API_URL</string>
+  </dict>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>30</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/f1-waechter.log</string>
+  <key>StandardErrorPath</key><string>/tmp/f1-waechter.log</string>
+</dict></plist>
