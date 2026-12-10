@@ -1,4 +1,5 @@
 import { isSessionActive, type Session } from "@f1/shared";
+import { chooseSeason, type SeasonChoice, seasonParam } from "@f1/shared";
 import type { ReactNode } from "react";
 
 import { TrackHistory } from "../components/history/TrackHistory";
@@ -8,6 +9,7 @@ import { BaselineComparison } from "../components/predictions/BaselineComparison
 import { GridVsPrediction } from "../components/predictions/GridVsPrediction";
 import { PodiumBoard } from "../components/predictions/PodiumBoard";
 import { SeasonReview } from "../components/review/SeasonReview";
+import { SeasonNotice } from "../components/SeasonNotice";
 import { SeasonPerformance } from "../components/SeasonPerformance";
 import { StandingsMini } from "../components/StandingsMini";
 import { CircuitMap } from "../components/track/CircuitMap";
@@ -48,7 +50,7 @@ export const revalidate = 300;
 const DEMO = !process.env["NEXT_PUBLIC_PREDICTIONS_API_URL"];
 
 interface PageProps {
-  searchParams: Promise<{ round?: string | undefined }>;
+  searchParams: Promise<{ round?: string | undefined; season?: string | undefined }>;
 }
 
 /** allSettled helper: a rejected/each-failing source becomes `null`/`[]`. */
@@ -58,8 +60,8 @@ function settled<T>(r: PromiseSettledResult<T>, fallback: T): T {
 
 export default async function PredictorPage({ searchParams }: PageProps): Promise<ReactNode> {
   const now = new Date();
-  const { round } = await searchParams;
-  const data = await liveData(now, round);
+  const { round, season: seasonParamRaw } = await searchParams;
+  const data = await liveData(now, round, seasonParamRaw);
   if (!data) return <EmptyShell />;
 
   const {
@@ -76,7 +78,9 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
     finalTop3,
     liveSessionKey,
     review,
+    choice,
   } = data;
+  const seasonLink = seasonParam(choice);
 
   const nextSession = pickNextSession(sessions, now);
   const sortedPred = predictions ? sortByPodium(predictions.drivers) : [];
@@ -96,13 +100,16 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
         </p>
       ) : null}
 
-      {review ? <SeasonReview review={review} standings={standings} /> : null}
+      <SeasonNotice choice={choice} />
+
+      {review ? <SeasonReview review={review} standings={standings} season={seasonLink} /> : null}
 
       <WeekendHeader
         race={race}
         nextSession={nextSession}
         schedule={schedule}
         titleAs={review ? "h2" : "h1"}
+        season={seasonLink}
       />
 
       <div className={hub.grid}>
@@ -155,6 +162,8 @@ interface HubData {
   liveSessionKey: number | null;
   /** Set once the season is over and no round is pinned (spec 013). */
   review: Review | null;
+  /** Which season is shown and why (spec 020). */
+  choice: SeasonChoice;
 }
 
 /**
@@ -164,11 +173,20 @@ interface HubData {
  * everything else (schedule, weather, circuit, standings, history) needs no
  * env var and always hits the free live APIs, demo mode or not (plan §2.3).
  */
-async function liveData(now: Date, roundParam: string | undefined): Promise<HubData | null> {
-  const schedule = (await getSeasonSchedule()) ?? [];
+async function liveData(
+  now: Date,
+  roundParam: string | undefined,
+  seasonRaw: string | undefined,
+): Promise<HubData | null> {
+  const current = (await getSeasonSchedule()) ?? [];
+  const choice = chooseSeason(seasonRaw, current, now);
+  if (!choice) return null;
+  const season = choice.season;
+  // An explicit year also resolves from the stored snapshot, so a past season needs no Jolpica.
+  const schedule =
+    season === choice.currentSeason ? current : ((await getSeasonSchedule(season)) ?? []);
   const race = schedule.length > 0 ? resolveRound(roundParam, schedule, now) : null;
   if (!race) return null;
-  const season = Number(race.date.slice(0, 4));
   // T11: only bother asking Jolpica for a result once the race can have one.
   const raceHappened = raceHasHappened(race.date, now);
 
@@ -183,7 +201,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
         ...(race.locality ? { locality: race.locality } : {}),
       }),
       race.circuitId ? getTrackWinners(race.circuitId) : Promise.resolve(null),
-      getDriverStandings(),
+      getDriverStandings(season),
       getQualifyingGrid(season, race.round),
       DEMO ? Promise.resolve(DEMO_PREDICTIONS) : fetchRacePredictions(race.date, race.round),
       DEMO ? Promise.resolve(DEMO_SEASON_EVALUATIONS) : fetchSeasonEvaluations(season),
@@ -231,6 +249,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
     finalTop3,
     liveSessionKey: liveRace?.session_key ?? null,
     review,
+    choice,
   };
 }
 

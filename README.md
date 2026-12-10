@@ -179,6 +179,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 17 | [Neues Design](specs/017-redesign/spec.md) | ✅ deployed | Beide Seiten neu gestaltet („Pit Wall“): helle Seite, dunkle Zeitenmonitore für Daten, Vorhersage als Timing-Tower, gemeinsame Kopfzeile und Schrift (Archivo) aus `@f1/shared` |
 | 18 | [Neu-Training 2026](specs/018-retrain-2026/spec.md) | ✅ deployed | Teamform ohne Leck, `scripts/retrain.py` mit Rücktest und Freigabe-Prüfung (Kandidat 0.3.0 nicht besser als 0.2.2, nicht veröffentlicht), Quali-Zeiten aus OpenF1, Begründungen nennen den gezeigten Prozentwert |
 | 19 | [Wächter](specs/019-waechter/spec.md) | ✅ läuft | Täglicher Soll-Ist-Abgleich der letzten Rennen gegen die öffentliche API; bei einer Lücke eine Erinnerung aufs Handy |
+| 20 | [Saisonwechsel](specs/020-season-change/spec.md) | ✅ deployed | Im Winter bleibt die abgeschlossene Saison Standard, mit Hinweis auf den Start der neuen; ab zehn Tagen vor dem ersten Rennen die neue. Jede Saison bleibt über `?season=` erreichbar |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 

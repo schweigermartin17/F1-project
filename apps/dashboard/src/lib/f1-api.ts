@@ -197,8 +197,12 @@ function toRaceMeta(r: z.infer<typeof RaceSchema>): RaceMeta {
 
 // ─── Public data accessors ───────────────────────────────────────────────────
 
-export async function getDriverStandings(): Promise<DriverStanding[] | null> {
-  const data = await fetchJolpica("current/driverstandings/?format=json", driverStandingsEnvelope);
+/** `season` omitted means the season Jolpica calls current (spec 020). */
+export async function getDriverStandings(season?: number): Promise<DriverStanding[] | null> {
+  const data = await fetchJolpica(
+    `${season ?? "current"}/driverstandings/?format=json`,
+    driverStandingsEnvelope,
+  );
   const list = data?.MRData.StandingsTable.StandingsLists[0]?.DriverStandings;
   if (!list) return null;
   return list.map((s) => ({
@@ -212,9 +216,11 @@ export async function getDriverStandings(): Promise<DriverStanding[] | null> {
   }));
 }
 
-export async function getConstructorStandings(): Promise<ConstructorStanding[] | null> {
+export async function getConstructorStandings(
+  season?: number,
+): Promise<ConstructorStanding[] | null> {
   const data = await fetchJolpica(
-    "current/constructorstandings/?format=json",
+    `${season ?? "current"}/constructorstandings/?format=json`,
     constructorStandingsEnvelope,
   );
   const list = data?.MRData.StandingsTable.StandingsLists[0]?.ConstructorStandings;
@@ -228,8 +234,8 @@ export async function getConstructorStandings(): Promise<ConstructorStanding[] |
   }));
 }
 
-export async function getSchedule(): Promise<RaceMeta[] | null> {
-  const data = await fetchJolpica("current/?format=json", scheduleEnvelope);
+export async function getSchedule(season?: number): Promise<RaceMeta[] | null> {
+  const data = await fetchJolpica(`${season ?? "current"}/?format=json`, scheduleEnvelope);
   const races = data?.MRData.RaceTable.Races;
   if (!races) return null;
   return races.map(toRaceMeta);

@@ -9,6 +9,8 @@ import styles from "../hub.module.css";
 export interface RoundSelectorProps {
   races: ScheduledRace[];
   round: number;
+  /** Set when the shown season is not the default one, so the link stays on it (spec 020). */
+  season?: string | null;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface RoundSelectorProps {
  * without a prediction yet simply show `PodiumBoard`'s existing empty state
  * (AC-11) — no availability check here, kept deliberately simple (plan §2.1).
  */
-export function RoundSelector({ races, round }: RoundSelectorProps): ReactNode {
+export function RoundSelector({ races, round, season }: RoundSelectorProps): ReactNode {
   const router = useRouter();
 
   if (races.length === 0) return null;
@@ -32,7 +34,9 @@ export function RoundSelector({ races, round }: RoundSelectorProps): ReactNode {
         className={styles.select}
         aria-label="Runde wählen"
         value={String(round)}
-        onChange={(e) => router.push(`/?round=${e.target.value}`)}
+        onChange={(e) =>
+          router.push(`/?${season ? `season=${season}&` : ""}round=${e.target.value}`)
+        }
       >
         {races.map((r) => (
           <option key={r.round} value={r.round}>
