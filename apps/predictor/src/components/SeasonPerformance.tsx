@@ -67,7 +67,7 @@ export function SeasonPerformance({ response }: SeasonPerformanceProps): ReactNo
   const races = response?.races ?? [];
 
   return (
-    <section className={styles.section} aria-label="Saison-Performance">
+    <section id="leistung" className={styles.section} aria-label="Saison-Performance">
       <header className={styles.head}>
         <div>
           <h2 className={styles.title}>Saison-Performance</h2>

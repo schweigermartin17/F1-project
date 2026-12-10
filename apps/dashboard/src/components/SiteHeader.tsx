@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 export function SiteHeader({ current }: { current?: SiteLink["key"] | undefined }): ReactNode {
   return (
     <header className="siteHeader">
+      <a className="skipLink" href="#inhalt">
+        Zum Inhalt springen
+      </a>
       <div className="siteHeaderInner">
         <a className="wordmark" href="/">
           F1 Race Intelligence

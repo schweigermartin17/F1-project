@@ -14,6 +14,9 @@ import type { DriverStanding } from "../../lib/standings-api";
 import styles from "../hub.module.css";
 import { ShapWaterfall } from "./ShapWaterfall";
 
+/** Drivers shown before "Alle Fahrer zeigen" (spec 023): the ones with a real chance. */
+const VISIBLE = 8;
+
 export interface PodiumBoardProps {
   response: PredictionApiResponse | null;
   raceName: string | null;
@@ -32,6 +35,7 @@ export function PodiumBoard({
   // only runs once per mount; `page.tsx` keys this component on the round so
   // switching races remounts it and re-derives the new top-1 (rather than
   // carrying over a stale `expanded` driver number across navigations).
+  const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(() =>
     response && response.drivers.length > 0
       ? (sortByPodium(response.drivers)[0]?.driver_number ?? null)
@@ -63,6 +67,56 @@ export function PodiumBoard({
   const raceSeason = Number(response.race_date.slice(0, 4));
   const formIsCurrent = provenance !== null && Number(provenance.historyThrough) >= raceSeason;
 
+  const renderRow = (d: (typeof drivers)[number], i: number, staggered = true): ReactNode => {
+    const isOpen = expanded === d.driver_number;
+    const team = driverTeamColor(d.driver_code, standings);
+    const probability = effectivePodiumProbability(d);
+    // Rows that open later are plain blocks: the collapse reveals them, they are not staggered.
+    const Row = staggered ? StaggerItem : "div";
+    return (
+      <Row
+        key={d.driver_number}
+        className={i < 3 ? styles.driver : `${styles.driver} ${styles.driverRest}`}
+      >
+        <button
+          type="button"
+          className={styles.driverBtn}
+          aria-expanded={isOpen}
+          onClick={() => setExpanded(isOpen ? null : d.driver_number)}
+        >
+          <span className={styles.teamBar} style={{ background: team.primary }} aria-hidden />
+          <span
+            className={styles.driverFill}
+            style={{ width: `${Math.round(probability * 100)}%`, background: team.primary }}
+            aria-hidden
+          />
+          <span className={i < 3 ? `${styles.rank} ${styles.rankTop}` : styles.rank}>{i + 1}</span>
+          <span className={styles.driverName}>
+            <span className={styles.driverCode}>{d.driver_code}</span>{" "}
+            <span className={styles.driverTeam}>
+              {standings?.find((s) => s.code === d.driver_code)?.constructor ?? ""}
+            </span>
+          </span>
+          <span className={`${styles.prob} tnum`} data-testid="podium-prob">
+            <CountUp value={Math.round(probability * 100)} duration={0.7} /> %
+          </span>
+          <span className={styles.chevron} aria-hidden />
+        </button>
+
+        <Collapse open={isOpen}>
+          <div className={styles.detail}>
+            {d.explanation ? (
+              <p className={styles.reason}>{d.explanation.bedrock_text}</p>
+            ) : (
+              <p className={`${styles.reason} ${styles.reasonPending}`}>Begründung folgt.</p>
+            )}
+            <ShapWaterfall contributions={d.shap_top} />
+          </div>
+        </Collapse>
+      </Row>
+    );
+  };
+
   return (
     <section className={`card screen ${styles.col8} ${styles.tower}`}>
       <div className={styles.panelHead}>
@@ -70,58 +124,27 @@ export function PodiumBoard({
         <span className={styles.panelMeta}>Modell {response.model_version}</span>
       </div>
       <Stagger className={styles.podium}>
-        {drivers.map((d, i) => {
-          const isOpen = expanded === d.driver_number;
-          const team = driverTeamColor(d.driver_code, standings);
-          // Phase 010: the normalized probability when the API served one, the
-          // raw model output otherwise — one number for bar, label and order.
-          const probability = effectivePodiumProbability(d);
-          return (
-            <StaggerItem
-              key={d.driver_number}
-              className={i < 3 ? styles.driver : `${styles.driver} ${styles.driverRest}`}
-            >
-              <button
-                type="button"
-                className={styles.driverBtn}
-                aria-expanded={isOpen}
-                onClick={() => setExpanded(isOpen ? null : d.driver_number)}
-              >
-                <span className={styles.teamBar} style={{ background: team.primary }} aria-hidden />
-                <span
-                  className={styles.driverFill}
-                  style={{ width: `${Math.round(probability * 100)}%`, background: team.primary }}
-                  aria-hidden
-                />
-                <span className={i < 3 ? `${styles.rank} ${styles.rankTop}` : styles.rank}>
-                  {i + 1}
-                </span>
-                <span className={styles.driverName}>
-                  <span className={styles.driverCode}>{d.driver_code}</span>{" "}
-                  <span className={styles.driverTeam}>
-                    {standings?.find((s) => s.code === d.driver_code)?.constructor ?? ""}
-                  </span>
-                </span>
-                <span className={`${styles.prob} tnum`} data-testid="podium-prob">
-                  <CountUp value={Math.round(probability * 100)} duration={0.7} /> %
-                </span>
-                <span className={styles.chevron} aria-hidden />
-              </button>
-
-              <Collapse open={isOpen}>
-                <div className={styles.detail}>
-                  {d.explanation ? (
-                    <p className={styles.reason}>{d.explanation.bedrock_text}</p>
-                  ) : (
-                    <p className={`${styles.reason} ${styles.reasonPending}`}>Begründung folgt.</p>
-                  )}
-                  <ShapWaterfall contributions={d.shap_top} />
-                </div>
-              </Collapse>
-            </StaggerItem>
-          );
-        })}
+        {drivers.slice(0, VISIBLE).map((d, i) => renderRow(d, i))}
       </Stagger>
+      {drivers.length > VISIBLE ? (
+        <>
+          <Collapse open={showAll}>
+            <div className={styles.podium}>
+              {drivers.slice(VISIBLE).map((d, i) => renderRow(d, i + VISIBLE, false))}
+            </div>
+          </Collapse>
+          <button
+            type="button"
+            className={styles.showAll}
+            aria-expanded={showAll}
+            onClick={() => setShowAll((v) => !v)}
+          >
+            {showAll
+              ? "Weniger zeigen"
+              : `Alle ${drivers.length} Fahrer zeigen (${drivers.length - VISIBLE} weitere)`}
+          </button>
+        </>
+      ) : null}
 
       {/* AC-6: what the number means and what the model has seen, without a click. */}
       <div className={styles.provenance}>

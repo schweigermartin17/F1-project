@@ -251,3 +251,45 @@
 .lights {
   margin-bottom: var(--space-md);
 }
+
+/* ── Usability pass (spec 023) ─────────────────────────────────────────── */
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-xl);
+  margin-top: var(--space-lg);
+  font-weight: 700;
+}
+
+.hits {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip,
+.pipOn {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.pipOn {
+  background: var(--fg);
+  box-shadow: none;
+}
+
+.pipsModel .pipOn {
+  background: var(--best);
+}
+
+.table tbody tr {
+  scroll-margin-top: 1rem;
+}

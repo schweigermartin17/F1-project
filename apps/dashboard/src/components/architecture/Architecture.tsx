@@ -17,7 +17,7 @@ export function Architecture(): ReactNode {
   return (
     <>
       <SiteHeader current="architecture" />
-      <main className={styles.page}>
+      <main id="inhalt" className={styles.page}>
         <header className={styles.heroBanner}>
           <div className={styles.heroInner}>
             <StartLights className={styles.lights} />

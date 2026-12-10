@@ -35,6 +35,11 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
           Die Saison ist nach {review.races.length} Rennen zu Ende. Hier steht, wer sie gewonnen hat
           und wie oft das Modell beim Podium richtig lag.
         </p>
+        <nav className={styles.jump} aria-label="Auf dieser Seite">
+          <a href="#rennen">Zur Vorhersage</a>
+          <a href="#alle-rennen">Alle Rennen</a>
+          <a href="#leistung">Trefferquote je Rennen</a>
+        </nav>
       </header>
 
       <div className={styles.columns}>
@@ -113,7 +118,7 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
         ) : null}
       </div>
 
-      <div className={styles.tableWrap}>
+      <div id="alle-rennen" className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -141,14 +146,17 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
                   {r.podium.length > 0 ? r.podium.join(" ") : "kein Ergebnis"}
                 </td>
                 <td className={`${styles.num} tnum`}>
-                  {r.gridHits === null ? "–" : `${r.gridHits} von 3`}
+                  {r.gridHits === null ? "–" : <Hits n={r.gridHits} />}
                 </td>
                 <td className={`${styles.num} tnum`}>
                   {r.modelHits === null ? (
-                    <span className={styles.missing}>nicht ausgewertet</span>
+                    <span className={styles.missing}>
+                      <span aria-hidden>–</span>
+                      <span className="srOnly">nicht ausgewertet</span>
+                    </span>
                   ) : (
                     <span title={`Getippt: ${r.modelTop3?.join(", ") ?? ""}`}>
-                      {r.modelHits} von 3{r.backfilled ? " (nachträglich)" : ""}
+                      <Hits n={r.modelHits} model suffix={r.backfilled ? " (nachträglich)" : ""} />
                     </span>
                   )}
                 </td>
@@ -158,6 +166,28 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
         </table>
       </div>
     </section>
+  );
+}
+
+/** Hits of one race: three marks to compare down a column, and the words. */
+function Hits({
+  n,
+  model = false,
+  suffix = "",
+}: {
+  n: number;
+  model?: boolean;
+  suffix?: string;
+}): ReactNode {
+  return (
+    <span className={styles.hits}>
+      <span className={model ? `${styles.pips} ${styles.pipsModel}` : styles.pips} aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={i < n ? styles.pipOn : styles.pip} />
+        ))}
+      </span>
+      {`${n} von 3${suffix}`}
+    </span>
   );
 }
 

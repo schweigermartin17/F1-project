@@ -92,7 +92,7 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
   const leaderTeamAccent = "var(--accent)";
 
   return (
-    <main>
+    <main id="inhalt">
       {DEMO ? (
         <p className={hub.notice}>
           Beispiel-Vorhersage: Es ist keine Vorhersage-API eingerichtet. Wetter, Kalender, Strecke
@@ -110,6 +110,7 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
         schedule={schedule}
         titleAs={review ? "h2" : "h1"}
         season={seasonLink}
+        now={now}
       />
 
       <div className={hub.grid}>

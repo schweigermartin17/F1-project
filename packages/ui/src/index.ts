@@ -3,6 +3,8 @@ export { CountUp, type CountUpProps } from "./CountUp";
 export { DrawPath } from "./DrawPath";
 export { GrowBar } from "./GrowBar";
 export { MotionRoot, NOSCRIPT_MOTION_CSS } from "./MotionRoot";
+export { PendingBar } from "./PendingBar";
+export { RaceStrip, type RaceStripItem } from "./RaceStrip";
 export { ScrollProgress } from "./ScrollProgress";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
 export { Stagger, StaggerItem } from "./Stagger";

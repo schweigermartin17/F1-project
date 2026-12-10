@@ -756,3 +756,45 @@
   align-self: flex-start;
   margin-bottom: var(--space-xs);
 }
+
+/* ── Usability pass (spec 023) ─────────────────────────────────────────── */
+
+.headerStrip {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.flagSmall {
+  width: 1.125rem;
+  height: 0.75rem;
+  object-fit: cover;
+  border-radius: 1px;
+  outline: 1px solid var(--border);
+}
+
+.showAll {
+  display: block;
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--fg);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.showAll:hover {
+  background: var(--surface);
+}
+
+.showAll:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (min-width: 1000px) {
+  .col6 {
+    grid-column: span 6;
+  }
+}
