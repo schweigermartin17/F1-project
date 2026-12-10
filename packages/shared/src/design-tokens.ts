@@ -14,35 +14,37 @@
 /** Token groups → final CSS custom-property name is `--<group-prefix><key>`. */
 export const DESIGN_TOKENS = {
   /**
-   * "Pit wall" palette (spec 017). The page is light paper with dark ink; data that needs team
-   * colours sits on dark "screens", where those colours keep their contrast.
+   * "Pit wall" structure (spec 017) in the colours of Audi's 2026 Singapore livery (spec 022):
+   * an ice-blue titanium page with carbon ink; data that needs team colours sits on indigo-black
+   * "screens", where those colours keep their contrast.
    */
   color: {
-    bg: "#eceef0", // page: pit-lane concrete
-    surface: "#ffffff", // raised rows, inputs
-    "surface-2": "#e1e4e7", // quiet fill: bar tracks, hover
-    border: "#c5cad0", // hairlines
-    "border-strong": "#111418", // section rules
-    fg: "#111418", // ink
-    muted: "#55606b", // secondary text (6.3:1 on bg)
-    accent: "#d5231a", // kerb red: the current item, links
-    "accent-soft": "#b81d15", // pressed / hover
-    pos: "#0a7038", // hit, improvement (timing green, darkened for paper)
-    neg: "#b3261e", // miss
-    warn: "#7a5e00", // caution (timing yellow, darkened for paper)
-    best: "#7a2bc4", // best / model (timing purple)
+    bg: "#e6e9f6", // page: titanium silver with the livery's ice-blue shimmer
+    surface: "#f8f9fe", // raised rows, inputs: the body in direct light
+    "surface-2": "#d3d9ee", // quiet fill: bar tracks, hover
+    border: "#b3bbd9", // hairlines
+    "border-strong": "#0d1020", // section rules
+    fg: "#0d1020", // carbon black, slightly blue
+    muted: "#4a5276", // secondary text (6.3:1 on bg)
+    accent: "#ca1b27", // Audi red, darkened for text on the page
+    "accent-soft": "#b01823", // pressed / hover
+    "accent-bright": "#ff4a3d", // Audi red as it glows on the car; fills, never small text on bg
+    pos: "#0a6b3a", // hit, improvement (timing green, darkened for the page)
+    neg: "#b01823", // miss
+    warn: "#735800", // caution (timing yellow, darkened for the page)
+    best: "#3438a8", // the model / best: the indigo of the tile pattern
     gold: "#b8860b", // P1
     silver: "#6b7480", // P2
     bronze: "#a0572a", // P3
-    screen: "#15181c", // timing screen
-    "screen-2": "#1f2429", // rows on a screen
-    "screen-line": "#2e353c", // hairlines on a screen
-    "screen-fg": "#f2f4f5", // text on a screen
-    "screen-muted": "#9aa4ae", // secondary text on a screen
-    "screen-pos": "#3ddc84", // timing green
+    screen: "#0b0e1d", // timing screen: the night race, indigo-black
+    "screen-2": "#151a31", // rows on a screen
+    "screen-line": "#272e4d", // hairlines on a screen
+    "screen-fg": "#eef1fb", // text on a screen
+    "screen-muted": "#9ba5cc", // secondary text on a screen
+    "screen-pos": "#3ddc97", // timing green
     "screen-neg": "#ff6b5e",
     "screen-warn": "#ffd23f", // timing yellow
-    "screen-best": "#c77dff", // timing purple
+    "screen-best": "#a3abff", // the pattern under floodlight
   },
   /** 4px spacing scale, named t-shirt sizes for readability in CSS. */
   space: {

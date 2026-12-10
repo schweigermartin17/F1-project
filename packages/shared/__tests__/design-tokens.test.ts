@@ -13,14 +13,14 @@ describe("design tokens", () => {
 
   it("prefixes colour tokens with `--` and other groups with `--<group>-`", () => {
     const names = new Map(tokenCssVarPairs());
-    expect(names.get("--accent")).toBe("#d5231a"); // colour → bare --
+    expect(names.get("--accent")).toBe("#ca1b27"); // colour → bare --
     expect(names.get("--space-lg")).toBe("1rem"); // grouped → --space-
     expect(names.get("--radius-pill")).toBe("999px");
   });
 
   it("renders a stable, declaration-only :root body", () => {
     const css = tokensToCssVars();
-    expect(css.startsWith("--bg: #eceef0;")).toBe(true);
+    expect(css.startsWith("--bg: #e6e9f6;")).toBe(true);
     expect(css).toContain("--space-lg: 1rem;");
     expect(css).not.toContain(":root"); // body only, no selector
   });

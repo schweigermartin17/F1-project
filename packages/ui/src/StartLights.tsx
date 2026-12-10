@@ -44,12 +44,12 @@ export function StartLights({ className }: { className?: string | undefined }): 
           animate={
             play
               ? {
-                  backgroundColor: ["#2e353c", "#e5231b", "#e5231b", "#2e353c"],
+                  backgroundColor: ["#272e4d", "#ff4a3d", "#ff4a3d", "#272e4d"],
                   boxShadow: [
-                    "0 0 0 0 rgb(229 35 27 / 0)",
-                    "0 0 10px 1px rgb(229 35 27 / 0.8)",
-                    "0 0 10px 1px rgb(229 35 27 / 0.8)",
-                    "0 0 0 0 rgb(229 35 27 / 0)",
+                    "0 0 0 0 rgb(255 74 61 / 0)",
+                    "0 0 10px 1px rgb(255 74 61 / 0.8)",
+                    "0 0 10px 1px rgb(255 74 61 / 0.8)",
+                    "0 0 0 0 rgb(255 74 61 / 0)",
                   ],
                 }
               : false
