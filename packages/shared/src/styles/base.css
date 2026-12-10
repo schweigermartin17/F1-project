@@ -182,6 +182,15 @@ main {
   background: var(--surface);
 }
 
+/* The way back to the sports hub (spec 026): quieter than the site's own entries. */
+.siteNav a.hubBack {
+  color: var(--muted);
+}
+
+.siteNav a.hubBack::before {
+  content: "\2039\00a0";
+}
+
 .siteNav a[aria-current="page"],
 .siteNav a[aria-current="page"]:hover {
   background: var(--fg);

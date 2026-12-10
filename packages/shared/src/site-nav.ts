@@ -5,6 +5,9 @@
 
 export const DASHBOARD_URL = "https://f1-project-zeta.vercel.app";
 export const PREDICTOR_URL = "https://f1-predictor-rho.vercel.app";
+/** The sports hub (spec 026); the Formula 1 sites link back to its Formula 1 page. */
+export const HUB_URL = "https://sporthub-self.vercel.app";
+export const HUB_F1_URL = `${HUB_URL}/f1`;
 
 export type SiteApp = "dashboard" | "predictor";
 
