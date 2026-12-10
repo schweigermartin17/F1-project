@@ -149,8 +149,9 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
         return None
 
     qres = loaded(quali, "results")
-    pole_time = qres["Q3"].dropna().min() if qres is not None else None
     race_date = _event_date(race)
+    fill_quali_times(qres, race_date)
+    pole_time = qres["Q3"].dropna().min() if qres is not None else None
     is_wet = race_was_wet(race, race_date)
     circuit = str(race.event["EventName"])
 
@@ -308,6 +309,33 @@ def _event_date(session: Any) -> str | None:
         return str(pd.Timestamp(session.event["EventDate"]).date())
     except Exception:  # noqa: BLE001 — missing or unparsable schedule entry
         return None
+
+
+def fill_quali_times(qres: pd.DataFrame | None, race_date: str | None) -> None:
+    """Fill missing Q1–Q3 lap times of a qualifying results frame from OpenF1, in place.
+
+    Jolpica sometimes holds the classification without lap times (round 22 of 2026). Without
+    them a race has no gap to pole and no segment, and every driver is dropped. Does nothing
+    when any time is present, the date is unknown or OpenF1 has no result either.
+    """
+    if qres is None or len(qres) == 0 or race_date is None:
+        return
+    if any(col in qres and qres[col].notna().any() for col in ("Q1", "Q2", "Q3")):
+        return
+    from f1pred import openf1  # noqa: PLC0415 — openf1 imports this module
+
+    try:
+        times = openf1.qualifying_times(race_date)
+    except Exception as exc:  # noqa: BLE001 — network or shape failure: leave the frame as it is
+        logger.warning("OpenF1 qualifying lookup failed for %s: %s", race_date, exc)
+        return
+    if not times:
+        return
+    numbers = [_to_int(n) for n in qres["DriverNumber"]]
+    for i, col in enumerate(("Q1", "Q2", "Q3")):
+        seconds = [times.get(n, (None, None, None))[i] if n is not None else None for n in numbers]
+        qres[col] = pd.to_timedelta(pd.Series(seconds, index=qres.index, dtype=float), unit="s")
+    logger.info("qualifying lap times for %s taken from OpenF1", race_date)
 
 
 def _quali_gap_seconds(quali: Any, abbreviation: str, pole_time: Any) -> float | None:

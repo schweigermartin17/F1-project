@@ -125,3 +125,34 @@ def test_missing_quali_segment_drops_the_row() -> None:
     src.loc[src["round"] == 4, "quali_segment_reached"] = None
     out = build_features(src)
     assert (out["round"] == 4).sum() == 0
+
+
+def test_team_form_ignores_the_team_mates_result_of_the_same_race() -> None:
+    # Two cars per team: the second-listed driver must not see the first one's points of the
+    # race being predicted (spec 018).
+    rows = []
+    for rnd, (p_a, p_b) in enumerate([(25, 18), (18, 25), (25, 0)], start=1):
+        for driver, team, pts, pos in (("AAA", "T1", p_a, 1), ("BBB", "T1", p_b, 2)):
+            rows.append(
+                {
+                    **{c: RACES[c].iloc[0] for c in RACES.columns},
+                    "round": rnd,
+                    "driver": driver,
+                    "constructor": team,
+                    "points": pts,
+                    "finish_position": pos,
+                }
+            )
+    races = pd.DataFrame(rows)
+    feats = build_features(races)
+
+    r3 = feats[feats["round"] == 3]
+    # Both cars carry the same team form: the mean of (25+18)/2 and (18+25)/2.
+    assert list(r3["constructor_form"]) == [21.5, 21.5]
+
+    tampered = races.copy()
+    tampered.loc[(tampered["round"] == 3) & (tampered["driver"] == "AAA"), "points"] = 0
+    after = build_features(tampered)
+    pd.testing.assert_frame_equal(
+        after[after["round"] == 3].reset_index(drop=True), r3.reset_index(drop=True)
+    )

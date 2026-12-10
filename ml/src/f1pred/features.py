@@ -5,7 +5,7 @@ through from the data layer (grid_position, quali_gap_to_pole_s, is_wet); three
 are rolling/historical aggregates of **past** races only:
 
   driver_form       avg points over the driver's previous races (shifted)
-  constructor_form  avg points over the team's previous races (shifted)
+  constructor_form  avg points per car over the team's previous races (shifted, per race)
   track_history     avg finish position at this circuit in prior races (shifted)
 
 The `.shift(1)` is the no-leakage guarantee (Constitution IX / spec R-3): a
@@ -60,6 +60,27 @@ _FILLS: dict[str, float] = {
 _DROP_IF_MISSING = [c for c in FEATURE_NAMES if c not in _FILLS]
 
 
+def _constructor_form(df: pd.DataFrame, window: int) -> "pd.Series[float]":
+    """Team points per car, averaged over the team's previous `window` races.
+
+    Aggregated per race first (spec 018): a team has two rows per race, and a rolling mean over
+    rows let the second-listed driver see the team-mate's points of the race being predicted.
+    `df` must be sorted by (year, round); the result is aligned to its index.
+    """
+    per_race = (
+        df.groupby(["constructor", "year", "round"], sort=False)["points"].mean().reset_index()
+    )
+    per_race["constructor_form"] = per_race.groupby("constructor")["points"].transform(
+        lambda s: s.shift(1).rolling(window, min_periods=1).mean()
+    )
+    joined = df[["constructor", "year", "round"]].merge(
+        per_race[["constructor", "year", "round", "constructor_form"]],
+        on=["constructor", "year", "round"],
+        how="left",
+    )
+    return pd.Series(joined["constructor_form"].to_numpy(), index=df.index, dtype=float)
+
+
 def build_features(races: pd.DataFrame, *, window: int = ROLLING_WINDOW) -> pd.DataFrame:
     """Return keys + FEATURE_NAMES, chronologically derived and leakage-free.
 
@@ -72,9 +93,7 @@ def build_features(races: pd.DataFrame, *, window: int = ROLLING_WINDOW) -> pd.D
     df["driver_form"] = df.groupby("driver")["points"].transform(
         lambda s: s.shift(1).rolling(window, min_periods=1).mean()
     )
-    df["constructor_form"] = df.groupby("constructor")["points"].transform(
-        lambda s: s.shift(1).rolling(window, min_periods=1).mean()
-    )
+    df["constructor_form"] = _constructor_form(df, window)
     df["track_history"] = df.groupby(["driver", "circuit"])["finish_position"].transform(
         lambda s: s.shift(1).expanding().mean()
     )

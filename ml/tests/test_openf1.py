@@ -140,3 +140,18 @@ def test_session_was_wet_reads_the_named_session() -> None:
     assert "session_name=Race" in calls[0]
     assert calls[1].endswith("session_key=7")
     assert openf1.session_was_wet("2026-12-06", "Race", lambda _url: []) is None
+
+
+def test_qualifying_times_reads_the_three_segments_per_driver() -> None:
+    def fetch(url: str) -> Any:
+        if "/sessions" in url:
+            return [{"session_key": 11424}]
+        return [
+            {"driver_number": 63, "duration": [82.557, 82.079, 81.695]},
+            {"driver_number": 11, "duration": [85.799, None, None]},
+            {"driver_number": 99, "duration": None},
+        ]
+
+    times = openf1.qualifying_times("2026-11-29", fetch)
+    assert times == {63: (82.557, 82.079, 81.695), 11: (85.799, None, None)}
+    assert openf1.qualifying_times("2026-11-29", lambda _url: []) == {}
