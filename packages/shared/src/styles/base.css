@@ -254,3 +254,27 @@ main {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Skip link: the first stop for keyboard users (spec 023) ───────────── */
+
+.skipLink {
+  position: absolute;
+  left: var(--gutter);
+  top: -4rem;
+  z-index: 60;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  text-decoration: none;
+}
+
+.skipLink:focus {
+  top: 0;
+  color: var(--bg);
+}
+
+[id] {
+  scroll-margin-top: 1rem;
+}

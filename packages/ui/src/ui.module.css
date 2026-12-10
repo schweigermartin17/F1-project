@@ -85,3 +85,190 @@
 .collapse {
   overflow: hidden;
 }
+
+/* ── Race strip (spec 023) ─────────────────────────────────────────────── */
+
+.strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: var(--space-xs);
+}
+
+.stripList {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  position: relative;
+}
+
+.stripList::-webkit-scrollbar {
+  display: none;
+}
+
+.stripFadeStart {
+  mask-image: linear-gradient(90deg, transparent, #000 2.5rem);
+}
+
+.stripFadeEnd {
+  mask-image: linear-gradient(270deg, transparent, #000 2.5rem);
+}
+
+.stripFadeStart.stripFadeEnd {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 2.5rem,
+    #000 calc(100% - 2.5rem),
+    transparent
+  );
+}
+
+.stripCell {
+  flex: none;
+  scroll-snap-align: center;
+}
+
+.stripItem {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 1px;
+  min-width: 7.25rem;
+  height: 100%;
+  padding: 0.5rem 0.75rem 0.5625rem;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-decoration: none;
+  color: var(--fg);
+}
+
+.stripItem:hover {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+.stripRound {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stripName {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stripDate {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Past rounds recede; they stay fully legible. */
+.stripPast {
+  background: transparent;
+}
+
+.stripPast .stripName {
+  font-weight: 600;
+}
+
+.stripNext {
+  box-shadow:
+    inset 0 3px 0 var(--accent),
+    inset 0 0 0 1px var(--border);
+}
+
+.stripTag {
+  color: var(--accent);
+}
+
+.stripSelected,
+.stripSelected:hover {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+.stripSelected .stripRound,
+.stripSelected .stripDate {
+  color: var(--surface-2);
+}
+
+.stripButton {
+  width: 2.25rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--fg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.stripButton:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--fg);
+}
+
+.stripButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stripArrowLeft,
+.stripArrowRight {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+
+.stripArrowLeft {
+  transform: translateX(2px) rotate(45deg);
+}
+
+.stripArrowRight {
+  transform: translateX(-2px) rotate(-135deg);
+}
+
+@media (max-width: 560px) {
+  .strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stripButton {
+    display: none;
+  }
+}
+
+/* A line across the top of a strip item while its page loads. */
+.pendingBar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--accent-bright);
+  transform-origin: 0 50%;
+  animation: pendingGrow 1.2s ease-out infinite;
+}
+
+@keyframes pendingGrow {
+  from {
+    transform: scaleX(0.05);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}

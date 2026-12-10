@@ -1,7 +1,7 @@
 import type { Session } from "@f1/shared";
 import type { ReactNode } from "react";
 
-import type { ScheduledRace } from "../../lib/schedule";
+import { raceHasHappened, type ScheduledRace } from "../../lib/schedule";
 import { formatSessionTime, pickNextSession, sessionStatus } from "../../lib/session-format";
 import styles from "../hub.module.css";
 
@@ -33,7 +33,9 @@ export function SessionTimeline({ sessions, race, now }: SessionTimelineProps): 
       {sessions.length === 0 ? (
         // Fallback (AC-2): no OpenF1 sessions → at least the race day from Jolpica.
         <p className={styles.empty}>
-          Detaillierter Zeitplan noch nicht verfügbar — Rennen am{" "}
+          {raceHasHappened(race.date, now)
+            ? "Für dieses Rennwochenende liegt kein Zeitplan mehr vor. Das Rennen startete am "
+            : "Detaillierter Zeitplan noch nicht verfügbar — Rennen am "}
           {race.startsAt ? formatSessionTime(race.startsAt) : race.date}.
         </p>
       ) : (

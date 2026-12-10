@@ -373,3 +373,9 @@
 .lights {
   margin-bottom: var(--space-md);
 }
+
+/* ── Race strip (spec 023) ─────────────────────────────────────────────── */
+
+.strip {
+  margin-bottom: var(--space-md);
+}

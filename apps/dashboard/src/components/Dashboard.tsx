@@ -53,7 +53,7 @@ export function Dashboard({ sessions }: DashboardProps): ReactNode {
   return (
     <>
       <SiteHeader current="live" />
-      <main className={styles.page}>
+      <main id="inhalt" className={styles.page}>
         <header className={styles.header}>
           <h1 className={styles.title}>Live-Dashboard</h1>
           <ConnectionStatus status={connection} mode={mode} />

@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 export function SiteHeader(): ReactNode {
   return (
     <header className="siteHeader">
+      <a className="skipLink" href="#inhalt">
+        Zum Inhalt springen
+      </a>
       <div className="siteHeaderInner">
         <a className="wordmark" href={siteHref(SITE_LINKS[0]!, "predictor")}>
           F1 Race Intelligence

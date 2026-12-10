@@ -1,15 +1,14 @@
 import { chooseSeason, seasonParam } from "@f1/shared";
-import { StartLights } from "@f1/ui";
+import { RaceStrip, StartLights } from "@f1/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CalendarRail } from "../components/explorer/CalendarRail";
 import { DriverFocusCard } from "../components/explorer/DriverFocusCard";
-import explorer from "../components/explorer/explorer.module.css";
 import { ExplorerBar } from "../components/explorer/ExplorerBar";
 import { type PodiumEntry, PodiumStrip } from "../components/explorer/PodiumStrip";
 import { ResultBoard } from "../components/explorer/ResultBoard";
+import { Flag } from "../components/Flag";
 import { RaceProgressionPanel } from "../components/progression/RaceProgressionPanel";
 import seasonStyles from "../components/season/season.module.css";
 import { SeasonNotice } from "../components/season/SeasonNotice";
@@ -20,6 +19,7 @@ import {
   NextRaceHero,
 } from "../components/season/SeasonWidgets";
 import { SiteHeader } from "../components/SiteHeader";
+import { StripLink, StripPending } from "../components/StripLink";
 import { buildDriverFocus, resolveSelection, SESSION_OPTIONS, sessionLabel } from "../lib/explorer";
 import {
   getConstructorStandings,
@@ -31,6 +31,7 @@ import {
   type QualiRow,
   type RaceResultRow,
 } from "../lib/f1-api";
+import { countryToCode } from "../lib/flags";
 import { type FastLapRow, getMeetingSessions, getPracticeFastestLaps } from "../lib/openf1";
 import type { PitStopRecord } from "../lib/race-analysis";
 import { getLapChart, getPitStops, type LapChart } from "../lib/race-progression";
@@ -47,6 +48,12 @@ export const revalidate = 3600;
 type Params = Record<string, string | string[] | undefined>;
 function one(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
+}
+
+const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+function shortDate(iso: string): string {
+  const [, m, d] = iso.split("-").map(Number);
+  return m && d ? `${d}. ${MONTHS[m - 1] ?? ""}` : iso;
 }
 
 function settled<T>(r: PromiseSettledResult<T>, fallback: T): T {
@@ -82,6 +89,7 @@ export default async function HomePage({
   const season = shown ?? (sel.race ? Number(sel.race.date.slice(0, 4)) : now.getUTCFullYear());
   const seasonLink = choice ? seasonParam(choice) : null;
   const nextRace = schedule ? pickNextRace(schedule, now) : null;
+  const today = now.toISOString().slice(0, 10);
 
   // Race results power the podium (race view), the driver-focus card and the
   // default view — fetch them for the selected round regardless of session.
@@ -126,7 +134,7 @@ export default async function HomePage({
   return (
     <>
       <SiteHeader current="season" />
-      <main className={seasonStyles.page}>
+      <main id="inhalt" className={seasonStyles.page}>
         <header className={seasonStyles.banner}>
           <div>
             <StartLights className={seasonStyles.lights} />
@@ -176,13 +184,33 @@ export default async function HomePage({
         <h2 id="saison" className={seasonStyles.sectionTitle}>
           Saison {season}
         </h2>
-        <ExplorerBar
-          races={schedule ?? []}
-          drivers={drivers ?? []}
-          round={sel.round}
-          session={sel.session}
-          driver={sel.driver}
-        />
+        {schedule && schedule.length > 0 ? (
+          <div className={seasonStyles.strip}>
+            <RaceStrip
+              label={`Rennen der Saison ${season}`}
+              Link={StripLink}
+              pending={<StripPending />}
+              items={schedule.map((r) => {
+                const params = new URLSearchParams();
+                if (seasonLink) params.set("season", seasonLink);
+                params.set("round", String(r.round));
+                if (sel.session !== "race") params.set("session", sel.session);
+                if (sel.driver) params.set("driver", sel.driver);
+                return {
+                  round: r.round,
+                  name: r.name.replace(" Grand Prix", ""),
+                  date: shortDate(r.date),
+                  href: `/?${params.toString()}`,
+                  state:
+                    r.round === nextRace?.round ? "next" : r.date < today ? "past" : "upcoming",
+                  selected: r.round === sel.round,
+                  flag: <Flag code={countryToCode(r.country)} size={18} decorative />,
+                };
+              })}
+            />
+          </div>
+        ) : null}
+        <ExplorerBar drivers={drivers ?? []} session={sel.session} driver={sel.driver} />
 
         {choice ? <SeasonNotice choice={choice} /> : null}
 
@@ -219,27 +247,6 @@ export default async function HomePage({
         <div className={seasonStyles.grid}>
           <DriverStandingsCard rows={drivers} focusDriver={sel.driver} />
           <ConstructorStandingsCard rows={constructors} />
-        </div>
-
-        <div>
-          <Card
-            title="Saisonkalender"
-            meta={schedule ? `${schedule.length} Rennen` : undefined}
-            wide
-          >
-            {schedule ? (
-              <CalendarRail
-                races={schedule}
-                selectedRound={sel.round}
-                nextRound={nextRace?.round ?? null}
-                session={sel.session}
-                driver={sel.driver}
-                season={seasonLink}
-              />
-            ) : (
-              <p className={explorer.empty}>Kalender nicht verfügbar.</p>
-            )}
-          </Card>
         </div>
 
         <footer className={seasonStyles.footer}>

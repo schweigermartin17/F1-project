@@ -5,13 +5,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useTransition } from "react";
 
 import { SESSION_OPTIONS, type SessionKey } from "../../lib/explorer";
-import type { DriverStanding, RaceMeta } from "../../lib/f1-api";
+import type { DriverStanding } from "../../lib/f1-api";
 import styles from "./explorer.module.css";
 
 export interface ExplorerBarProps {
-  races: RaceMeta[];
   drivers: DriverStanding[];
-  round: number;
   session: SessionKey;
   driver: string | null;
 }
@@ -22,13 +20,7 @@ export interface ExplorerBarProps {
  * server re-renders the board (shareable links, ISR cache). `useTransition`
  * dims the bar while the new view streams in (subtle motion).
  */
-export function ExplorerBar({
-  races,
-  drivers,
-  round,
-  session,
-  driver,
-}: ExplorerBarProps): ReactNode {
+export function ExplorerBar({ drivers, session, driver }: ExplorerBarProps): ReactNode {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -45,22 +37,6 @@ export function ExplorerBar({
 
   return (
     <div className={`${styles.bar} ${pending ? styles.barPending : ""}`}>
-      <div className={styles.group}>
-        <span className={styles.groupLabel}>Rennen</span>
-        <select
-          className={styles.select}
-          aria-label="Rennen wählen"
-          value={String(round)}
-          onChange={(e) => setParam("round", e.target.value)}
-        >
-          {races.map((r) => (
-            <option key={r.round} value={r.round}>
-              R{r.round} · {r.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
       <div className={styles.group}>
         <span className={styles.groupLabel}>Session</span>
         <SegmentedControl
