@@ -20,9 +20,9 @@ export const DESIGN_TOKENS = {
    */
   color: {
     bg: "#e6e9f6", // page: titanium silver with the livery's ice-blue shimmer
-    surface: "#f8f9fe", // raised rows, inputs: the body in direct light
-    "surface-2": "#d3d9ee", // quiet fill: bar tracks, hover
-    border: "#b3bbd9", // hairlines
+    surface: "#ffffff", // panels, inputs: the body in direct light
+    "surface-2": "#eef0f9", // quiet fill: bar tracks, hover, rows inside a panel
+    border: "#d5daec", // hairlines
     "border-strong": "#0d1020", // section rules
     fg: "#0d1020", // carbon black, slightly blue
     muted: "#4a5276", // secondary text (6.3:1 on bg)
@@ -57,9 +57,9 @@ export const DESIGN_TOKENS = {
     "3xl": "4rem",
   },
   radius: {
-    sm: "2px",
-    md: "4px",
-    lg: "4px",
+    sm: "8px",
+    md: "12px",
+    lg: "20px",
     pill: "999px",
   },
   font: {
@@ -70,7 +70,7 @@ export const DESIGN_TOKENS = {
     mono: 'ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", monospace',
   },
   shadow: {
-    card: "none",
+    card: "0 1px 2px rgb(13 16 32 / 0.04), 0 10px 30px rgb(13 16 32 / 0.06)",
   },
 } as const;
 

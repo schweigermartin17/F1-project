@@ -183,6 +183,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 21 | [Bewegung](specs/021-motion/spec.md) | ✅ deployed | Paket `@f1/ui` mit animierten React-Komponenten (Motion): Startampel, Timing-Tower baut sich zeilenweise auf, Zahlen zählen hoch, Strecke und Positionsverlauf werden gezeichnet („Rennen abspielen“), Umschalter mit gleitender Markierung. Ohne JavaScript und bei reduzierter Bewegung vollständig |
 | 22 | [Singapur-Palette](specs/022-singapore-palette/spec.md) | ✅ deployed | Farben nach Audis Sonderlackierung für Singapur 2026: eisblaues Titan-Silber, Indigo, Carbon-Schwarz, Audi-Rot; ein eigenes Kachelband im Kopfbereich |
 | 23 | [Bedienung](specs/023-ux/spec.md) | ✅ deployed | Rennleiste statt Auswahlfeld (mit Ladeanzeige am angeklickten Rennen), Tower zeigt acht Fahrer und den Rest auf Wunsch, Treffer als Marken, Sprunglinks, Skip-Link, Kalender nur noch einmal |
+| 24 | [Aufgeräumt](specs/024-clean/spec.md) | ✅ deployed | Weiche weiße Flächen statt Linien, mitlaufende Kopfzeile; Vorhersage in zwei Ansichten (Rennen, Saisonrückblick), eine Ergebnis-Box statt drei; Saison-Seite mit Reitern für Ergebnis, Positionsverlauf, Pace und Strategie |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 

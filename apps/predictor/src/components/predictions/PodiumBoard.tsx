@@ -9,6 +9,7 @@ import {
 import { Collapse, CountUp, Stagger, StaggerItem } from "@f1/ui";
 import { type ReactNode, useState } from "react";
 
+import type { GridPosition } from "../../lib/live-diff";
 import { sortByPodium } from "../../lib/predictions-api";
 import type { DriverStanding } from "../../lib/standings-api";
 import styles from "../hub.module.css";
@@ -22,6 +23,8 @@ export interface PodiumBoardProps {
   raceName: string | null;
   raceDate: string | null;
   standings: DriverStanding[] | null;
+  /** Starting grid, to show each driver's start position in the row. */
+  grid?: GridPosition[] | null;
 }
 
 export function PodiumBoard({
@@ -29,6 +32,7 @@ export function PodiumBoard({
   raceName,
   raceDate,
   standings,
+  grid = null,
 }: PodiumBoardProps): ReactNode {
   // T13/AC-9: the top-1 driver's explanation starts open — the model's
   // headline claim shouldn't be hidden behind a click. Lazy initializer so it
@@ -67,6 +71,7 @@ export function PodiumBoard({
   const raceSeason = Number(response.race_date.slice(0, 4));
   const formIsCurrent = provenance !== null && Number(provenance.historyThrough) >= raceSeason;
 
+  const startOf = new Map((grid ?? []).map((g) => [g.code, g.grid]));
   const renderRow = (d: (typeof drivers)[number], i: number, staggered = true): ReactNode => {
     const isOpen = expanded === d.driver_number;
     const team = driverTeamColor(d.driver_code, standings);
@@ -96,6 +101,9 @@ export function PodiumBoard({
             <span className={styles.driverTeam}>
               {standings?.find((s) => s.code === d.driver_code)?.constructor ?? ""}
             </span>
+            {startOf.has(d.driver_code) ? (
+              <span className={styles.driverStart}>Start P{startOf.get(d.driver_code)}</span>
+            ) : null}
           </span>
           <span className={`${styles.prob} tnum`} data-testid="podium-prob">
             <CountUp value={Math.round(probability * 100)} duration={0.7} /> %

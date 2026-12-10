@@ -23,10 +23,9 @@
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  border: 2px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  padding: 4px;
   gap: 2px;
 }
 
@@ -38,14 +37,14 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  padding: 0.3125rem 0.8125rem;
-  border-radius: var(--radius-sm);
+  padding: 0.375rem 0.9375rem;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: color 0.15s ease;
 }
 
 .segment:hover {
-  background: var(--surface-2);
+  background: none;
 }
 
 .segmentActive,
@@ -59,7 +58,7 @@
   position: absolute;
   inset: 0;
   background: var(--fg);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
 }
 
 .segmentLabel {
@@ -271,4 +270,78 @@
   to {
     transform: scaleX(1);
   }
+}
+
+/* ── Tabs (spec 024) ───────────────────────────────────────────────────── */
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  max-width: 100%;
+}
+
+.tab {
+  position: relative;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  padding: 0.4375rem 1rem;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--fg);
+}
+
+.tabActive,
+.tabActive:hover {
+  color: var(--fg);
+}
+
+.tabMarker {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 3px rgb(13 16 32 / 0.12);
+}
+
+.tabLabel {
+  position: relative;
+}
+
+.tabPanel {
+  margin-top: var(--space-lg);
+}
+
+.showMore {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+.showMore:hover {
+  color: var(--accent);
 }

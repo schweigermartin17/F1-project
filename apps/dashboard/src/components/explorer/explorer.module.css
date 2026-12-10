@@ -38,7 +38,7 @@
   appearance: none;
   background-color: var(--surface);
   color: var(--fg);
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.4375rem 2.25rem 0.4375rem 0.75rem;
   font-weight: 600;
@@ -61,7 +61,7 @@
 .tabs {
   display: inline-flex;
   flex-wrap: wrap;
-  border: 2px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -69,7 +69,7 @@
 .tab {
   border: 0;
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--fg);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -166,7 +166,7 @@
   font-weight: 600;
   font-size: 0.875rem;
   padding: 0 var(--space-md) var(--space-sm) 0;
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
@@ -178,12 +178,12 @@
 }
 
 .board tbody tr:hover {
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .rowFocus,
 .board tbody tr.rowFocus:hover {
-  background: var(--surface);
+  background: var(--surface-2);
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
@@ -251,6 +251,7 @@
   margin-bottom: var(--space-xl);
   padding: var(--space-lg) var(--space-lg) var(--space-lg) calc(var(--space-lg) + 0.5rem);
   background: var(--surface);
+  border-radius: var(--radius-lg);
 }
 
 .focusBar {
@@ -311,7 +312,7 @@
 
 .railItem:hover {
   color: var(--fg);
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .railSelected {
@@ -346,4 +347,9 @@
 .empty {
   color: var(--muted);
   padding: var(--space-md) 0;
+}
+
+/* The result board shows ten rows until asked (spec 024). */
+[data-collapsed] .board tbody tr:nth-child(n + 11) {
+  display: none;
 }

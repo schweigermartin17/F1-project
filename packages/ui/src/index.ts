@@ -7,5 +7,7 @@ export { PendingBar } from "./PendingBar";
 export { RaceStrip, type RaceStripItem } from "./RaceStrip";
 export { ScrollProgress } from "./ScrollProgress";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
+export { ShowMore } from "./ShowMore";
 export { Stagger, StaggerItem } from "./Stagger";
 export { LIGHTS_OUT_AT, StartLights } from "./StartLights";
+export { type Panel, PanelTabs, type TabLink, Tabs } from "./Tabs";

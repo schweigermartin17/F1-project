@@ -1,7 +1,6 @@
 import { chooseSeason, seasonParam } from "@f1/shared";
-import { RaceStrip, StartLights } from "@f1/ui";
+import { type Panel, PanelTabs, RaceStrip, ShowMore, StartLights } from "@f1/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DriverFocusCard } from "../components/explorer/DriverFocusCard";
@@ -9,7 +8,7 @@ import { ExplorerBar } from "../components/explorer/ExplorerBar";
 import { type PodiumEntry, PodiumStrip } from "../components/explorer/PodiumStrip";
 import { ResultBoard } from "../components/explorer/ResultBoard";
 import { Flag } from "../components/Flag";
-import { RaceProgressionPanel } from "../components/progression/RaceProgressionPanel";
+import { raceProgressionPanels } from "../components/progression/RaceProgressionPanel";
 import seasonStyles from "../components/season/season.module.css";
 import { SeasonNotice } from "../components/season/SeasonNotice";
 import {
@@ -129,6 +128,39 @@ export default async function HomePage({
   }
 
   const podium = buildPodium(sel.session, raceRows, quali, practice);
+  // One thing at a time (spec 024): result first, the race analysis behind tabs.
+  const resultRows =
+    (sel.session === "race" ? raceRows : sel.session === "qualifying" ? quali : practice)?.length ??
+    0;
+  const racePanels: Panel[] = [
+    {
+      key: "ergebnis",
+      label: "Ergebnis",
+      content: (
+        <>
+          <PodiumStrip entries={podium} />
+          <ShowMore total={resultRows} limit={10} noun="Fahrer">
+            <ResultBoard
+              session={sel.session}
+              race={raceRows}
+              quali={quali}
+              practice={practice}
+              focusDriver={sel.driver}
+            />
+          </ShowMore>
+        </>
+      ),
+    },
+    ...(showProgression
+      ? raceProgressionPanels({
+          chart: lapChart,
+          pitStops,
+          results: raceRows,
+          focusCode: sel.driver,
+          raceName: sel.race?.name ?? "dieses Rennen",
+        })
+      : []),
+  ];
   const focus = sel.driver ? buildDriverFocus(sel.driver, drivers, raceRows) : null;
 
   return (
@@ -158,26 +190,6 @@ export default async function HomePage({
                 <b>rund 1 €</b> Betrieb im Monat
               </li>
             </ul>
-            <nav className={seasonStyles.entries} aria-label="Bereiche">
-              <a href="#saison" className={seasonStyles.entry}>
-                <b>Saison {season}</b>
-                <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
-              </a>
-              <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
-                <b>Podium-Vorhersage</b>
-                <span>Was das Modell vor dem Start erwartet hat und wie oft es richtig lag.</span>
-              </a>
-              <Link href="/live" className={seasonStyles.entry}>
-                <b>Live-Dashboard</b>
-                <span>Abstände und Positionen einer Session, mit Wiedergabe aus dem Archiv.</span>
-              </Link>
-              <Link href="/architecture" className={seasonStyles.entry}>
-                <b>Architektur</b>
-                <span>
-                  Wie die Daten vom Feed bis in den Browser fließen und was das Modell lernt.
-                </span>
-              </Link>
-            </nav>
           </div>
         </header>
 
@@ -224,25 +236,16 @@ export default async function HomePage({
           }
           meta={sel.race ? `Runde ${sel.round}` : undefined}
         >
-          <PodiumStrip entries={podium} />
-          <ResultBoard
-            session={sel.session}
-            race={raceRows}
-            quali={quali}
-            practice={practice}
-            focusDriver={sel.driver}
-          />
+          {racePanels.length > 1 ? (
+            <PanelTabs
+              key={`${season}-${sel.round}`}
+              label="Ansicht des Rennens"
+              panels={racePanels}
+            />
+          ) : (
+            racePanels[0]?.content
+          )}
         </Card>
-
-        {showProgression ? (
-          <RaceProgressionPanel
-            chart={lapChart}
-            pitStops={pitStops}
-            results={raceRows}
-            focusCode={sel.driver}
-            raceName={sel.race?.name ?? "dieses Rennen"}
-          />
-        ) : null}
 
         <div className={seasonStyles.grid}>
           <DriverStandingsCard rows={drivers} focusDriver={sel.driver} />

@@ -2,7 +2,13 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 
-import { type ActualSlot, diffPredictionVsActual, hitCount } from "../../lib/live-diff";
+import {
+  type ActualSlot,
+  diffPredictionVsActual,
+  type GridPosition,
+  gridTop3Codes,
+  hitCount,
+} from "../../lib/live-diff";
 import { getLivePositions } from "../../lib/openf1-weekend";
 import styles from "../hub.module.css";
 
@@ -16,6 +22,8 @@ export interface LiveResultPanelProps {
   finalTop3: ActualSlot[] | null;
   /** OpenF1 session_key of the currently-active race session, else null. */
   liveSessionKey: number | null;
+  /** Starting grid; when given, the panel also says what the first three on the grid achieved. */
+  grid?: GridPosition[] | null;
 }
 
 /**
@@ -28,6 +36,7 @@ export function LiveResultPanel({
   numberToCode,
   finalTop3,
   liveSessionKey,
+  grid = null,
 }: LiveResultPanelProps): ReactNode {
   const [liveTop3, setLiveTop3] = useState<ActualSlot[] | null>(null);
 
@@ -59,29 +68,78 @@ export function LiveResultPanel({
 
   const rows = diffPredictionVsActual(predictedTop3, actual);
   const hits = hitCount(rows);
+  // The grid as the simplest tipster: whoever starts in the first three (spec 010, AC-8).
+  const gridTop3 = gridTop3Codes(grid);
+  const gridRows = gridTop3.length > 0 ? diffPredictionVsActual(gridTop3, actual) : null;
+  const gridHits = gridRows ? hitCount(gridRows) : null;
 
   return (
     <section className="card">
       <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>Ergebnis gegen Vorhersage</h2>
-        {isLive ? (
-          <span className={styles.liveBadge}>live</span>
-        ) : (
-          <span className={styles.panelMeta}>Endergebnis, {hits} von 3 getroffen</span>
-        )}
+        <h2 className={styles.panelTitle}>Ergebnis</h2>
+        {isLive ? <span className={styles.liveBadge}>live</span> : null}
       </div>
-      <div className={styles.results}>
-        {rows.map((r) => (
-          <div
-            key={r.position}
-            className={`${styles.resultRow} ${r.hit ? styles.hit : styles.miss}`}
-          >
-            <span className={styles.resultPos}>P{r.position}</span>
-            <span className={styles.resultCode}>{r.code ?? `#${r.driverNumber ?? "?"}`}</span>
-            <span className={styles.resultNote}>{r.hit ? "vorhergesagt" : "nicht getippt"}</span>
-          </div>
-        ))}
-      </div>
+      <table className={styles.resultTable}>
+        <thead>
+          <tr>
+            <th scope="col">Platz</th>
+            <th scope="col">Fahrer</th>
+            <th scope="col" className={styles.resultMark}>
+              Modell
+            </th>
+            {gridRows ? (
+              <th scope="col" className={styles.resultMark}>
+                Startplatz
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.position}>
+              <td className={styles.resultPos}>{r.position}</td>
+              <th scope="row" className={styles.resultCode}>
+                {r.code ?? `#${r.driverNumber ?? "?"}`}
+              </th>
+              <td className={styles.resultMark}>
+                <Mark hit={r.hit} model />
+              </td>
+              {gridRows ? (
+                <td className={styles.resultMark}>
+                  <Mark hit={gridRows[i]?.hit ?? false} />
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td />
+            <th scope="row">Treffer</th>
+            <td className={`${styles.resultMark} ${styles.resultTotal}`}>{hits} von 3</td>
+            {gridHits !== null ? (
+              <td className={`${styles.resultMark} ${styles.resultTotal}`}>{gridHits} von 3</td>
+            ) : null}
+          </tr>
+        </tfoot>
+      </table>
+      <p className={styles.baselineNote}>
+        Getroffen heißt: Der Fahrer war unter den drei Tipps. Das Modell tippt seine drei
+        wahrscheinlichsten Fahrer{gridRows ? ", die Startaufstellung die ersten drei." : "."}
+      </p>
     </section>
+  );
+}
+
+/** A filled dot for a hit, an empty ring for a miss; the words are there for screen readers. */
+function Mark({ hit, model = false }: { hit: boolean; model?: boolean }): ReactNode {
+  return (
+    <>
+      <span
+        className={hit ? (model ? styles.markModel : styles.markOn) : styles.markOff}
+        aria-hidden
+      />
+      <span className="srOnly">{hit ? "getippt" : "nicht getippt"}</span>
+    </>
   );
 }

@@ -18,7 +18,7 @@ export interface CircuitMapProps {
  */
 export function CircuitMap({ path, circuitName, accent = "#e10600" }: CircuitMapProps): ReactNode {
   return (
-    <section className={`card ${styles.col4}`}>
+    <section className="card">
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle}>Strecke</h2>
         {circuitName ? <span className={styles.panelMeta}>{circuitName}</span> : null}

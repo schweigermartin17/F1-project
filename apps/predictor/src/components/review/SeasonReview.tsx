@@ -11,6 +11,8 @@ export interface SeasonReviewProps {
   standings: DriverStanding[] | null;
   /** Season value race links must carry, null for the default season (spec 020). */
   season?: string | null;
+  /** Where the race view lives, for the jump link. */
+  raceHref?: string;
 }
 
 /**
@@ -18,7 +20,12 @@ export interface SeasonReviewProps {
  * model against the grid baseline. Counts are shown as "hits of places" rather than percentages, because the
  * model was only evaluated in a handful of races and a percentage would suggest more than that.
  */
-export function SeasonReview({ review, standings, season = null }: SeasonReviewProps): ReactNode {
+export function SeasonReview({
+  review,
+  standings,
+  season = null,
+  raceHref = "/",
+}: SeasonReviewProps): ReactNode {
   const champion = standings?.[0] ?? null;
   const second = standings?.[1] ?? null;
   const gap = champion && second ? Number(champion.points) - Number(second.points) : null;
@@ -36,7 +43,7 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
           und wie oft das Modell beim Podium richtig lag.
         </p>
         <nav className={styles.jump} aria-label="Auf dieser Seite">
-          <a href="#rennen">Zur Vorhersage</a>
+          <a href={raceHref}>Zur Vorhersage des letzten Rennens</a>
           <a href="#alle-rennen">Alle Rennen</a>
           <a href="#leistung">Trefferquote je Rennen</a>
         </nav>
