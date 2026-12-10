@@ -74,8 +74,8 @@ export default async function OverviewPage(): Promise<ReactNode> {
         <div className={styles.banner}>
           <h1 className={styles.title}>Sporthub</h1>
           <p className={styles.lead}>
-            Ergebnisse, Tabellen und Termine an einem Ort. Den Anfang machen die Formel 1 und die
-            Bundesliga.
+            Ergebnisse, Tabellen und Termine an einem Ort: Formel 1, Bundesliga, NFL und der
+            Skisprung-Weltcup.
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export default async function OverviewPage(): Promise<ReactNode> {
                 >
                   <span className={styles.agendaWhen}>
                     <b>{dayLabel(e.startsAt)}</b>
-                    <span>{timeLabel(e.startsAt)} Uhr</span>
+                    <span>{e.allDay ? "Uhrzeit offen" : `${timeLabel(e.startsAt)} Uhr`}</span>
                   </span>
                   <span className={styles.agendaWhat}>
                     <b>{e.title}</b>

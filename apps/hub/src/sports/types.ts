@@ -4,8 +4,10 @@
  */
 
 export interface SportEvent {
-  /** ISO datetime with offset or `Z`. */
+  /** ISO datetime with offset or `Z`. For an all-day event only its date part counts. */
   startsAt: string;
+  /** The source knows the day but not the start time (spec 027). */
+  allDay?: boolean;
   title: string;
   /** Competition and round, e.g. "Bundesliga · 14. Spieltag". */
   detail: string;

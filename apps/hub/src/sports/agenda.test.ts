@@ -37,4 +37,22 @@ describe("buildAgenda", () => {
   it("ignores an unreadable date", () => {
     expect(buildAgenda([{ sport: "a", sportName: "A", events: [event("bald")] }], NOW)).toEqual([]);
   });
+
+  it("keeps an all-day event for its whole day and sorts it first on that day", () => {
+    const agenda = buildAgenda(
+      [
+        { sport: "a", sportName: "A", events: [event("2026-12-10T20:00:00Z", "abends")] },
+        {
+          sport: "b",
+          sportName: "B",
+          events: [
+            { startsAt: "2026-12-10T12:00:00Z", title: "heute", detail: "", allDay: true },
+            { startsAt: "2026-12-09T12:00:00Z", title: "gestern", detail: "", allDay: true },
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(agenda.map((e) => e.title)).toEqual(["heute", "abends"]);
+  });
 });

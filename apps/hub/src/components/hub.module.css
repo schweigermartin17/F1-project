@@ -707,3 +707,158 @@
   font-size: 0.9375rem;
   line-height: 1.45;
 }
+
+/* ── American football (spec 027) ──────────────────────────────────────── */
+
+.divisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--space-2xl);
+}
+
+@media (max-width: 1100px) {
+  .divisions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.divTable th:first-child {
+  color: var(--fg);
+  font-stretch: var(--wide);
+  font-weight: 800;
+  font-size: 0.9375rem;
+}
+
+.seed {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.seedIn {
+  background: var(--best);
+  color: #ffffff;
+}
+
+.footnote {
+  margin-top: var(--space-lg);
+  max-width: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.side > .footnote {
+  margin-top: 0;
+}
+
+.mdHint {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  max-width: none;
+}
+
+.matchLoser {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ── Ski jumping (spec 027) ────────────────────────────────────────────── */
+
+.pageTabs {
+  margin-top: var(--space-lg);
+}
+
+.panelMeta {
+  margin: calc(-1 * var(--space-md)) 0 var(--space-md);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.nation {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-left: 0.25rem;
+}
+
+.jumps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jump {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: var(--space-md);
+  padding: 0.6875rem var(--space-sm);
+  border-top: 1px solid var(--border);
+  font-size: 0.9375rem;
+}
+
+.jump:first-child {
+  border-top: 0;
+}
+
+.jumpNext {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 4px 0 0 var(--accent-bright);
+}
+
+.jumpDate {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jumpPlace,
+.jumpResult {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.jumpPlace span,
+.jumpResult span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.jumpResult i {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.jumpResult .jumpTag {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .jump {
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+  }
+
+  .jumpResult {
+    grid-column: 2;
+  }
+
+  .jumpResult:empty {
+    display: none;
+  }
+}
