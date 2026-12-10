@@ -181,6 +181,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 19 | [Wächter](specs/019-waechter/spec.md) | ✅ läuft | Täglicher Soll-Ist-Abgleich der letzten Rennen gegen die öffentliche API; bei einer Lücke eine Erinnerung aufs Handy |
 | 20 | [Saisonwechsel](specs/020-season-change/spec.md) | ✅ deployed | Im Winter bleibt die abgeschlossene Saison Standard, mit Hinweis auf den Start der neuen; ab zehn Tagen vor dem ersten Rennen die neue. Jede Saison bleibt über `?season=` erreichbar |
 | 21 | [Bewegung](specs/021-motion/spec.md) | ✅ deployed | Paket `@f1/ui` mit animierten React-Komponenten (Motion): Startampel, Timing-Tower baut sich zeilenweise auf, Zahlen zählen hoch, Strecke und Positionsverlauf werden gezeichnet („Rennen abspielen“), Umschalter mit gleitender Markierung. Ohne JavaScript und bei reduzierter Bewegung vollständig |
+| 22 | [Singapur-Palette](specs/022-singapore-palette/spec.md) | ✅ deployed | Farben nach Audis Sonderlackierung für Singapur 2026: eisblaues Titan-Silber, Indigo, Carbon-Schwarz, Audi-Rot; ein eigenes Kachelband im Kopfbereich |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 

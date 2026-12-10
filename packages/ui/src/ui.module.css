@@ -76,7 +76,7 @@
   transform-origin: 0 50%;
   background: repeating-linear-gradient(
     90deg,
-    var(--accent) 0 1.25rem,
+    var(--accent-bright) 0 1.25rem,
     var(--surface) 1.25rem 2.5rem
   );
   pointer-events: none;

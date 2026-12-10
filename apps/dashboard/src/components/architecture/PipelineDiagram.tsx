@@ -51,8 +51,8 @@ export function PipelineDiagram(): ReactNode {
         >
           <defs>
             <linearGradient id="nodeBg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1f2429" />
-              <stop offset="1" stopColor="#1f2429" />
+              <stop offset="0" stopColor="var(--screen-2)" />
+              <stop offset="1" stopColor="var(--screen-2)" />
             </linearGradient>
             <marker
               id="arrow"
@@ -63,7 +63,7 @@ export function PipelineDiagram(): ReactNode {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M0,0 L10,5 L0,10 z" fill="#6b7686" />
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--screen-muted)" />
             </marker>
           </defs>
 
@@ -78,7 +78,7 @@ export function PipelineDiagram(): ReactNode {
                   id={edgePathId(e)}
                   d={g.d}
                   fill="none"
-                  stroke="#2b3342"
+                  stroke="var(--screen-line)"
                   strokeWidth={2}
                   markerEnd="url(#arrow)"
                 />
@@ -93,7 +93,13 @@ export function PipelineDiagram(): ReactNode {
                   className={reduced ? undefined : styles.flowLine}
                 />
                 {e.label ? (
-                  <text x={g.mx} y={g.my - 6} textAnchor="middle" fontSize={9.5} fill="#8a94a6">
+                  <text
+                    x={g.mx}
+                    y={g.my - 6}
+                    textAnchor="middle"
+                    fontSize={9.5}
+                    fill="var(--screen-muted)"
+                  >
                     {e.label}
                   </text>
                 ) : null}
@@ -134,14 +140,14 @@ export function PipelineDiagram(): ReactNode {
                   height={DIAGRAM.nodeH}
                   rx={3}
                   fill="url(#nodeBg)"
-                  stroke={isActive ? color : "#2a313d"}
+                  stroke={isActive ? color : "var(--screen-line)"}
                   strokeWidth={isActive ? 2.2 : 1}
                 />
                 <rect width={5} height={DIAGRAM.nodeH} fill={color} />
-                <text x={16} y={24} fontSize={12.5} fontWeight={700} fill="#eef1f5">
+                <text x={16} y={24} fontSize={12.5} fontWeight={700} fill="var(--screen-fg)">
                   {n.label}
                 </text>
-                <text x={16} y={41} fontSize={9.5} fill="#9aa4ae">
+                <text x={16} y={41} fontSize={9.5} fill="var(--screen-muted)">
                   {n.sub}
                 </text>
               </g>

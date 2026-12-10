@@ -105,8 +105,22 @@ main {
 /* ── Site header ───────────────────────────────────────────────────────── */
 
 .siteHeader {
-  border-bottom: 3px solid var(--border-strong);
   background: var(--bg);
+}
+
+/*
+ * The header's lower edge is a band of tiles (spec 022): the four-petal motif of Peranakan tiles
+ * in the indigo the Singapore livery carries on its sidepods and rear wing. An own drawing, and
+ * the one decorative element of the site; it never sits behind text.
+ */
+.siteHeader::after {
+  content: "";
+  display: block;
+  height: 1.5rem;
+  background-color: var(--best);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2248%22 viewBox=%220 0 48 48%22 fill=%22none%22 stroke=%22%23b9bfff%22 stroke-width=%221.1%22%3E%3Ccircle cx=%2224%22 cy=%220%22 r=%2217%22/%3E%3Ccircle cx=%2224%22 cy=%2248%22 r=%2217%22/%3E%3Ccircle cx=%220%22 cy=%2224%22 r=%2217%22/%3E%3Ccircle cx=%2248%22 cy=%2224%22 r=%2217%22/%3E%3Cpath d=%22M24 14 34 24 24 34 14 24Z%22/%3E%3Ccircle cx=%2224%22 cy=%2224%22 r=%223.2%22/%3E%3Ccircle cx=%220%22 cy=%220%22 r=%225%22/%3E%3Ccircle cx=%2248%22 cy=%220%22 r=%225%22/%3E%3Ccircle cx=%220%22 cy=%2248%22 r=%225%22/%3E%3Ccircle cx=%2248%22 cy=%2248%22 r=%225%22/%3E%3C/svg%3E");
+  background-size: 1.5rem 1.5rem;
+  background-position: center;
 }
 
 .siteHeaderInner {
@@ -138,7 +152,7 @@ main {
   margin-right: 0.6rem;
   background: repeating-linear-gradient(
     90deg,
-    var(--accent) 0 0.4375rem,
+    var(--accent-bright) 0 0.4375rem,
     var(--surface) 0.4375rem 0.875rem
   );
   outline: 1px solid var(--border);
