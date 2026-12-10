@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import styles from "../../components/hub.module.css";
 import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
-import { type Figure, Stats } from "../../components/Stats";
+import type { Figure } from "../../components/Stats";
 import { dayKey, dayLabel, timeLabel } from "../../lib/dates";
 import {
   getCurrentMatchday,
@@ -115,15 +115,18 @@ export default async function FussballPage({
     <>
       <SiteHeader current="fussball" />
       <main id="inhalt">
-        <PageHead sport="fussball" kicker={`Saison ${seasonLabel(season)}`} title="Bundesliga">
+        <PageHead
+          sport="fussball"
+          kicker={`Saison ${seasonLabel(season)}`}
+          title="Bundesliga"
+          figures={figures}
+        >
           {current !== null ? (
             <p className={styles.pageLead}>
               Die Liga steht am {current}. von {MATCHDAYS} Spieltagen.
             </p>
           ) : null}
         </PageHead>
-
-        <Stats figures={figures} />
 
         <div className={styles.colsWide}>
           <section className="panel" data-sport="fussball" aria-labelledby="tabelle">

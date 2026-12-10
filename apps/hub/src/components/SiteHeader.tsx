@@ -2,38 +2,41 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { SPORTS } from "../sports/registry";
+import styles from "./hub.module.css";
+import { SportIcon } from "./SportIcon";
 
-/** The hub's navigation: the overview and every sport that has a page. */
+/** The hub's navigation (spec 029): a floating bar with the overview and every sport that has a page. */
 export function SiteHeader({ current }: { current: string }): ReactNode {
-  const links = [
-    { key: "overview", label: "Übersicht", href: "/" },
-    ...SPORTS.filter((s) => s.status === "live").map((s) => ({
-      key: s.slug,
-      label: s.name,
-      href: `/${s.slug}`,
-    })),
-  ];
+  const sports = SPORTS.filter((s) => s.status === "live");
   return (
-    <header className="siteHeader">
+    <header className={styles.bar}>
       <a className="skipLink" href="#inhalt">
         Zum Inhalt springen
       </a>
-      <div className="siteHeaderInner">
-        <Link className="wordmark hubMark" href="/">
-          Sporthub
+      <Link className={`wordmark hubMark ${styles.barMark}`} href="/">
+        Sporthub
+      </Link>
+      <nav className={styles.barNav} aria-label="Hauptnavigation">
+        <Link
+          className={styles.barLink}
+          href="/"
+          aria-current={current === "overview" ? "page" : undefined}
+        >
+          Woche
         </Link>
-        <nav className="siteNav" aria-label="Hauptnavigation">
-          {links.map((link) => (
-            <Link
-              key={link.key}
-              href={link.href}
-              aria-current={link.key === current ? "page" : undefined}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
+        {sports.map((s) => (
+          <Link
+            key={s.slug}
+            className={styles.barLink}
+            href={`/${s.slug}`}
+            data-sport={s.slug}
+            aria-current={s.slug === current ? "page" : undefined}
+          >
+            <SportIcon sport={s.slug} size={16} />
+            {s.name}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

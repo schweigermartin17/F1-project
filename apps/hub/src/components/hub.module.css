@@ -1259,3 +1259,363 @@
   color: var(--fg);
   font-weight: 700;
 }
+
+/* ══ A more modern hub (spec 029) ═════════════════════════════════════════ */
+
+/* ── Floating navigation ───────────────────────────────────────────────── */
+
+.bar {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: calc(100% - 2 * var(--gutter));
+  max-width: calc(var(--page) - 2 * var(--gutter));
+  margin: 0.75rem auto 0;
+  padding: 0.375rem 0.375rem 0.375rem 1.125rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 10px 34px rgb(13 16 32 / 0.1);
+}
+
+.barMark {
+  flex: none;
+}
+
+.barNav {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius-pill);
+}
+
+.barNav::-webkit-scrollbar {
+  display: none;
+}
+
+.barLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: none;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.barLink svg {
+  color: var(--sport-ink, currentColor);
+}
+
+.barLink:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.barLink[aria-current="page"],
+.barLink[aria-current="page"]:hover {
+  background: var(--fg);
+  color: #ffffff;
+}
+
+.barLink[aria-current="page"] svg {
+  color: var(--sport, currentColor);
+}
+
+@media (max-width: 640px) {
+  .bar {
+    padding-left: 0.875rem;
+    gap: var(--space-sm);
+  }
+
+  .barLink {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* ── Stage ─────────────────────────────────────────────────────────────── */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: var(--space-xl);
+  padding: clamp(1.25rem, 3.4vw, 2.5rem);
+  border-radius: 28px;
+  --glow-a: var(--sport);
+  --glow-b: #5b61ff;
+}
+
+.stage[data-sport="all"] {
+  --glow-a: #ff4a3d;
+  --glow-b: #5b61ff;
+}
+
+.glowA,
+.glowB {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(72px);
+  pointer-events: none;
+}
+
+.glowA {
+  width: 36rem;
+  height: 22rem;
+  top: -11rem;
+  right: -9rem;
+  background: var(--glow-a);
+  opacity: 0.42;
+  animation: driftA 18s ease-in-out infinite alternate;
+}
+
+.glowB {
+  width: 30rem;
+  height: 20rem;
+  bottom: -13rem;
+  left: -10rem;
+  background: var(--glow-b);
+  opacity: 0.34;
+  animation: driftB 24s ease-in-out infinite alternate;
+}
+
+@keyframes driftA {
+  to {
+    transform: translate(-7rem, 3rem) scale(1.12);
+  }
+}
+
+@keyframes driftB {
+  to {
+    transform: translate(8rem, -2.5rem) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowA,
+  .glowB {
+    animation: none;
+  }
+}
+
+.stage .mark {
+  background: color-mix(in srgb, var(--sport) 22%, transparent);
+  color: var(--sport);
+}
+
+.stage .pageKicker {
+  color: var(--screen-fg);
+  opacity: 0.85;
+}
+
+.stage .pageTitle {
+  font-size: clamp(2.25rem, 9vw, 5.5rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.stage .pageLead {
+  max-width: 60ch;
+}
+
+.stage .stats {
+  margin: var(--space-xl) 0 0;
+  padding: var(--space-lg) 0 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.stage .statSub {
+  color: var(--sport, var(--best));
+}
+
+.stage .pageTabs {
+  margin-top: var(--space-lg);
+}
+
+/* ── Overview on the stage ─────────────────────────────────────────────── */
+
+.stageTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  align-items: end;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+@media (max-width: 860px) {
+  .stageTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage .title {
+  font-size: clamp(2.125rem, 7vw, 4.75rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.stage .lead {
+  color: var(--muted);
+  max-width: 46ch;
+}
+
+.nextUp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 0 1 21rem;
+  min-width: min(100%, 16rem);
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(11 14 29 / 0.5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nextUp:hover {
+  transform: translateY(-2px);
+  border-color: var(--sport);
+}
+
+.nextUpLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--sport);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pulse {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--sport);
+  animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--sport) 70%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0.625rem transparent;
+  }
+}
+
+.nextUpTitle {
+  font-stretch: var(--wide);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.nextUpWhen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.nextUpWhen b {
+  color: var(--screen-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage .day {
+  background: rgb(255 255 255 / 0.055);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 16px;
+}
+
+.stage .dayToday {
+  background: rgb(255 255 255 / 0.11);
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: none;
+}
+
+.stage .dayToday .dayHead b {
+  color: var(--accent-bright);
+}
+
+.stage .weekNote {
+  margin-bottom: 0;
+}
+
+/* ── Tiles that answer the pointer ─────────────────────────────────────── */
+
+.tile {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sport) 10%, var(--surface)) 0,
+    var(--surface) 9rem
+  );
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.tile:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 2px 4px rgb(13 16 32 / 0.04),
+    0 24px 56px rgb(13 16 32 / 0.12);
+}
+
+/* The whole tile is the link; the button only shows where it goes. */
+.tileLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.tile:hover .tileLink {
+  background: var(--fg);
+  color: #ffffff;
+}
+
+.tile .mark {
+  background: var(--surface);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sport) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover,
+  .nextUp:hover {
+    transform: none;
+  }
+}
+
+.sectionTitle {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.02em;
+}

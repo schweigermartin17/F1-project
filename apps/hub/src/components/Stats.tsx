@@ -12,11 +12,11 @@ export interface Figure {
   sub?: string | undefined;
 }
 
-/** The strip of figures a sport page opens with (spec 028). */
+/** The figures a sport page opens with (spec 028); they sit on the page's stage (spec 029). */
 export function Stats({ figures }: { figures: Figure[] }): ReactNode {
   if (figures.length === 0) return null;
   return (
-    <dl className={`screen ${styles.stats}`}>
+    <dl className={styles.stats}>
       {figures.map((f) => (
         <div key={f.label} className={styles.stat}>
           <dt>{f.label}</dt>

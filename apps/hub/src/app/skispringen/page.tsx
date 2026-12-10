@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import styles from "../../components/hub.module.css";
 import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
-import { type Figure, Stats } from "../../components/Stats";
+import type { Figure } from "../../components/Stats";
 import { TabLink } from "../../components/TabLink";
 import { dayLabel } from "../../lib/dates";
 import {
@@ -102,6 +102,7 @@ export default async function SkispringenPage({
           sport="skispringen"
           kicker={`Weltcup ${season}/${String((season + 1) % 100).padStart(2, "0")}`}
           title="Skispringen"
+          figures={figures}
         >
           <div className={styles.pageTabs}>
             <Tabs
@@ -122,7 +123,6 @@ export default async function SkispringenPage({
           </section>
         ) : (
           <>
-            <Stats figures={figures} />
             <div className={styles.colsWide} data-sport="skispringen">
               <div className={styles.side}>
                 <section className="panel" aria-labelledby="kommend">
