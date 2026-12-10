@@ -282,26 +282,12 @@ def build_race_features(
     return merged.loc[:, OUTPUT_COLUMNS].reset_index(drop=True)
 
 
-# ─── Wet qualifying, with a fallback when FastF1 has no timing data (spec 014) ─
+# ─── Wet qualifying ─────────────────────────────────────────────────────────
 
 
-def quali_was_wet(
-    quali: Any, race_date: str, fetch_json: openf1.FetchJson = openf1.fetch_json
-) -> bool:
-    """Whether it rained during qualifying.
-
-    FastF1's weather comes from the live-timing archive. When that archive has no data for the
-    session, reading `weather_data` raises `DataNotLoadedError` (not an `AttributeError`, so a
-    `getattr` default does not help) — that took the whole prediction down in autumn 2026. Fall
-    back to OpenF1, and to "dry" with a warning if that fails too: a prediction with one neutral
-    feature beats no prediction.
-    """
-    try:
-        weather = quali.weather_data
-        if weather is not None and "Rainfall" in weather:
-            return bool(weather["Rainfall"].any())
-    except Exception as exc:  # noqa: BLE001 — FastF1 raises its own error types here
-        logger.warning("FastF1 has no weather for the %s qualifying: %s", race_date, exc)
+def quali_was_wet(race_date: str, fetch_json: openf1.FetchJson = openf1.fetch_json) -> bool:
+    """Whether it rained during qualifying, from OpenF1. Falls back to "dry" with a warning when
+    that cannot be found out: a prediction with one neutral feature beats no prediction."""
     try:
         wet = openf1.session_was_wet(race_date, "Qualifying", fetch_json)
     except Exception as exc:  # noqa: BLE001 — network or shape failure, handled below
@@ -313,49 +299,41 @@ def quali_was_wet(
     return wet
 
 
-# ─── Default FastF1-backed quali loader (real run only, not in CI) ────────────
+# ─── Default loaders: Jolpica for qualifying, OpenF1 for practice and rain ────
 
 
-def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
-    """Load the just-completed qualifying for an upcoming race as a QUALI_COLUMNS
-    frame (the `LoadQuali` the lambda injects). None on missing data; rate limits
-    propagate so the caller can back off (mirrors `data.fastf1_load_race`). Not
-    exercised in CI — the unit tests inject a fake loader instead."""
-    import fastf1  # noqa: PLC0415 — lazy so the module imports without FastF1
-    from fastf1.exceptions import RateLimitExceededError  # noqa: PLC0415
+def load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
+    """Load the just-completed qualifying for an upcoming race as a QUALI_COLUMNS frame (the
+    `LoadQuali` the lambda injects). Classification and lap times come from Jolpica; lap times
+    it lacks are filled from OpenF1. None when there is no qualifying yet."""
+    from f1pred import jolpica  # noqa: PLC0415 — keeps the network client out of light imports
 
     # Reuse the Phase-3/006 gap/segment/teammate helpers — no duplicated quali
     # logic (Const. III).
     from f1pred.data import (  # noqa: PLC0415
-        _enable_cache,
         _quali_gap_seconds,
         _quali_segment_reached,
         _quali_teammate_gap,
         _to_int,
+        canonical_circuit,
         canonical_constructor,
         fill_quali_times,
-        loaded,
     )
 
     year = int(race_date[:4])
-    _enable_cache()
     try:
-        quali = fastf1.get_session(year, round_number, "Q")
-        quali.load(telemetry=False, weather=True, messages=False)
-    except RateLimitExceededError:
-        raise
-    except Exception as exc:  # noqa: BLE001 — FastF1 raises broadly on missing data
-        logger.warning("FastF1 quali load failed for %s round %s: %s", race_date, round_number, exc)
+        loaded_quali = jolpica.qualifying(year, round_number)
+    except Exception as exc:  # noqa: BLE001 — network failure: no qualifying, the caller logs it
+        logger.warning("Jolpica qualifying lookup failed for %s: %s", race_date, exc)
         return None
-
-    qres = loaded(quali, "results")
-    if qres is None or len(qres) == 0:
+    if loaded_quali is None:
         return None
-
+    qres, meta = loaded_quali
     fill_quali_times(qres, race_date)
+
     pole_time = qres["Q3"].dropna().min() if "Q3" in qres else None
-    is_wet = quali_was_wet(quali, race_date)
-    circuit = str(quali.event["EventName"])
+    is_wet = quali_was_wet(race_date)
+    circuit = canonical_circuit(meta.name)
 
     rows = []
     for _, r in qres.iterrows():
@@ -369,12 +347,12 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
                 "constructor": canonical_constructor(team, year),
                 "circuit": circuit,
                 "grid_position": _to_int(r.get("Position")),  # quali classification
-                "quali_gap_to_pole_s": _quali_gap_seconds(quali, code, pole_time),
+                "quali_gap_to_pole_s": _quali_gap_seconds(qres, code, pole_time),
                 "is_wet": is_wet,
                 "quali_segment_reached": _quali_segment_reached(qres, code),
-                # Pre-race the penalised starting grid isn't in FastF1 yet, so we
-                # can't know the grid↔quali delta live → assume no penalty (0).
-                # A documented inference-time limitation; training has the real grid.
+                # Before the race the penalised starting grid is not published in a form we
+                # read, so the grid↔quali delta is unknown → assume no penalty (0). A
+                # documented inference-time limitation; training has the real grid.
                 "quali_grid_delta": 0,
                 "quali_teammate_gap_s": _quali_teammate_gap(qres, code, team),
             }
@@ -386,17 +364,13 @@ def load_practice(
     race_date: str, round_number: int, fetch_json: openf1.FetchJson = openf1.fetch_json
 ) -> pd.DataFrame | None:
     """Load the upcoming weekend's FP1–FP3 practice features as a PRACTICE_FEATURE_COLUMNS frame
-    (the `LoadPractice` the lambda injects). OpenF1 first; FastF1's archive, which stopped
-    delivering laps in autumn 2026, only as a fallback (spec 016). None if no driver ran."""
+    (the `LoadPractice` the lambda injects), from OpenF1. None if no driver ran or OpenF1 cannot
+    be read; the fill policy then supplies neutral values."""
     by_driver: dict[str, dict[str, float | None]] = {}
     try:
         by_driver = openf1.practice_features(race_date, fetch_json)
-    except Exception as exc:  # noqa: BLE001 — network or shape failure, try FastF1
+    except Exception as exc:  # noqa: BLE001 — network or shape failure
         logger.warning("OpenF1 practice lookup failed for %s: %s", race_date, exc)
-    if not by_driver:
-        from f1pred.data import _practice_features_by_driver  # noqa: PLC0415
-
-        by_driver = _practice_features_by_driver(int(race_date[:4]), round_number)
     if not by_driver:
         logger.warning("no practice data for %s round %s", race_date, round_number)
         return None

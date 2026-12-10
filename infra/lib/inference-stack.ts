@@ -143,17 +143,15 @@ export class InferenceStack extends Stack {
         ],
       }),
       architecture: lambda.Architecture.ARM_64,
-      // Heavy: loads the model + builds features from FastF1 history once per
+      // Heavy: loads the model + builds features from the race history once per
       // race. Generous memory (= more CPU) + timeout; it runs ~24×/year (IV).
       memorySize: 3008,
       timeout: Duration.minutes(10),
-      ephemeralStorageSize: Size.mebibytes(2048), // /tmp: model.json + FastF1 cache
+      ephemeralStorageSize: Size.mebibytes(512), // /tmp: model.json + history.csv
       environment: {
         PREDICTIONS_TABLE: this.predictionsTable.tableName,
         MODEL_BUCKET: props.dataBucket.bucketName,
         BEDROCK_MODEL_ID,
-        // Lambda's CWD (/var/task) is read-only; FastF1 must cache under /tmp.
-        FASTF1_CACHE_DIR: "/tmp/.fastf1-cache",
       },
     });
 

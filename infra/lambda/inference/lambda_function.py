@@ -1,14 +1,13 @@
-"""Inference lambda adapter — wires real AWS/FastF1 clients into the pure
+"""Inference lambda adapter — wires real AWS clients and the data loaders into the pure
 `handle_inference` from the f1pred package (T6). Thin by design: every bit of
 testable logic (predict, features, prompt, DDB items, Bedrock parse) lives in
-f1pred and is covered by `pytest ml/`; this file is just boto3 + FastF1 plumbing
+f1pred and is covered by `pytest ml/`; this file is just boto3 plumbing
 and is exercised by the local docker smoke-invoke (T7) and the real run (T13/14).
 
 Env:
   PREDICTIONS_TABLE   F1Predictions DynamoDB table name
   MODEL_BUCKET        S3 bucket holding models/<version>/model.json
   BEDROCK_MODEL_ID    Claude Haiku model/inference-profile id (eu-central-1)
-  FASTF1_CACHE_DIR    writable FastF1 cache dir (/tmp on Lambda's read-only fs)
 """
 
 import json
@@ -29,7 +28,7 @@ from f1pred.aws_io import (
 )
 from f1pred.data import RACE_COLUMNS
 from f1pred.ddb_keys import explanation_sk, race_pk
-from f1pred.inference import build_race_features, fastf1_load_quali, load_practice
+from f1pred.inference import build_race_features, load_practice, load_quali
 from f1pred.inference_handler import (
     ExplanationKey,
     ExplanationRecord,
@@ -71,8 +70,7 @@ def _load_model(version: str) -> XGBClassifier:
 def _load_features(race_date: str, round_number: int, version: str) -> Any:
     # Rolling features come from the precomputed history bundled with the model
     # (models/<version>/history.csv); only the upcoming weekend's quali + practice
-    # are fetched live, so FastF1's 500-calls/h limit is never hit on a cold /tmp
-    # cache. reindex tolerates a history.csv that predates the 0.2.0 columns (the
+    # are fetched live (Jolpica and OpenF1, about a dozen requests). reindex tolerates a history.csv that predates the 0.2.0 columns (the
     # extra columns are only needed on the target row, which comes from live data).
     path = f"/tmp/history-{version}.csv"  # noqa: S108 — Lambda's only writable dir
     _s3.download_file(_MODEL_BUCKET, model_history_key(version), path)
@@ -80,7 +78,7 @@ def _load_features(race_date: str, round_number: int, version: str) -> Any:
     return build_race_features(
         race_date,
         round_number,
-        load_quali=fastf1_load_quali,
+        load_quali=load_quali,
         history=history,
         load_practice=load_practice,
     )

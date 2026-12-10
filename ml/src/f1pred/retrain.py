@@ -188,8 +188,8 @@ Binary XGBoost classifier: probability a driver finishes on the podium (P≤3).
 
 ## Data
 
-- Source: the published race history (results and qualifying from Jolpica via FastF1, practice
-  laps and rain from OpenF1 where FastF1's timing archive has none).
+- Source: the published race history (results and qualifying from Jolpica, practice laps and
+  rain from OpenF1; rows before 2026 round 12 were built with FastF1).
 - Seasons: {seasons}. Rows with a complete feature set: {n_rows}.
 - Features (pre-race only): {", ".join(f"`{c}`" for c in FEATURE_NAMES)}.
 - `constructor_form` is aggregated per race since this version, so a driver no longer sees the

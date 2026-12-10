@@ -38,6 +38,8 @@ export const MODEL_PROVENANCE: Readonly<Record<string, ModelProvenance>> = {
   "0.2.1": { trainedSeasons: "2022–2025", historyThrough: "2026" },
   // Same fitted model again, history through the last race of 2026 (spec 016).
   "0.2.2": { trainedSeasons: "2022–2025", historyThrough: "2026" },
+  // Same model; the 2026 history rebuilt without FastF1 (spec 025).
+  "0.2.3": { trainedSeasons: "2022–2025", historyThrough: "2026" },
 };
 
 /**

@@ -43,9 +43,13 @@ const lambdaDir = (sub: string): string => path.resolve(__dirname, "..", "lambda
  * the last race of 2026 (practice features and rain flag from OpenF1). The
  * predictions of rounds 12–23 record 0.2.1 and stay reproducible from it.
  *
+ * 0.2.3 (spec 025) is the same model with the 2026 rows rebuilt from Jolpica
+ * and OpenF1: round 22 now has its qualifying, and round 16 no longer counts
+ * as a race on the Bahrain track.
+ *
  * Earlier versions stay in S3 as fallbacks — flip this constant back +
  * redeploy to revert. */
-const ACTIVE_MODEL_VERSION = "0.2.2";
+const ACTIVE_MODEL_VERSION = "0.2.3";
 
 /** DLQ for the Phase-9 one-shot ingest schedules. Fixed name so schedule-sync
  * can build the ARN without a cross-stack ref (same pattern as the inference DLQ). */

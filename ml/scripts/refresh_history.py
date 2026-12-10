@@ -27,7 +27,7 @@ After a real run, set `ACTIVE_MODEL_VERSION` in `infra/lib/pipeline-stack.ts`
 to the new version, add it to `MODEL_PROVENANCE` in `@f1/shared`, and deploy
 `F1-Pipeline` — otherwise the artifact exists but nothing uses it.
 
-Deliberately **not** part of CI — it needs FastF1, network and AWS credentials.
+Deliberately **not** part of CI — it needs network and AWS credentials.
 The merge logic it wraps (`f1pred.history.append_races`) is pure and is what the
 test suite covers.
 
@@ -47,7 +47,7 @@ from typing import Any
 import pandas as pd
 
 from f1pred import openf1
-from f1pred.data import RACE_COLUMNS, fastf1_load_race, fastf1_rounds_for_year
+from f1pred.data import RACE_COLUMNS, load_race, rounds_for_year
 from f1pred.history import append_races, latest_round, seasons_covered
 from f1pred.layout import model_artifact_key, model_card_key, model_history_key
 
@@ -87,7 +87,7 @@ def download_history(s3_client: Any, bucket: str, version: str) -> pd.DataFrame:
 
 
 def load_new_races(year: int, rounds: list[int]) -> pd.DataFrame:
-    """Fetch the requested races via FastF1; skip and log the ones with no data.
+    """Fetch the requested races (Jolpica and OpenF1); skip and log the ones with no data.
 
     A round that hasn't been driven yet simply returns nothing, which is why
     running this mid-season with a generous range is safe.
@@ -98,8 +98,8 @@ def load_new_races(year: int, rounds: list[int]) -> pd.DataFrame:
     frames: list[pd.DataFrame] = []
     for rnd in rounds:
         try:
-            race = fastf1_load_race(year, rnd)
-        except Exception as exc:  # noqa: BLE001 — FastF1 raises broadly; keep going
+            race = load_race(year, rnd)
+        except Exception as exc:  # noqa: BLE001 — one failing round must not end the run
             logger.warning("round %s: load failed (%s) — skipping", rnd, exc)
             continue
         if race is None or race.empty:
@@ -118,7 +118,7 @@ def resolve_rounds(history: pd.DataFrame, year: int, spec: str | None) -> list[i
         return parse_rounds(spec)
     known = latest_round(history, year)
     start = 1 if known is None else known + 1
-    available = [r for r in fastf1_rounds_for_year(year) if r >= start]
+    available = [r for r in rounds_for_year(year) if r >= start]
     logger.info("resuming %s from round %d (%d candidate rounds)", year, start, len(available))
     return available
 

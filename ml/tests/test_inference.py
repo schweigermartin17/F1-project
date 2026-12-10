@@ -1,4 +1,4 @@
-"""Inference core tests — synthetic model + features, no FastF1, no network."""
+"""Inference core tests — synthetic model + features, no network."""
 
 import logging
 
@@ -258,19 +258,6 @@ def test_build_race_features_feeds_predict_podium(train_val: TrainVal) -> None:
 # ─── quali_was_wet (spec 014) ────────────────────────────────────────────────
 
 
-class _NoTimingData:
-    """A FastF1 session whose live-timing data never loaded."""
-
-    @property
-    def weather_data(self) -> pd.DataFrame:
-        raise RuntimeError("The data you are trying to access has not been loaded yet.")
-
-
-class _WithWeather:
-    def __init__(self, rainfall: list[bool]) -> None:
-        self.weather_data = pd.DataFrame({"Rainfall": rainfall})
-
-
 def _openf1(weather: object, sessions: object = None):
     calls: list[str] = []
 
@@ -283,37 +270,28 @@ def _openf1(weather: object, sessions: object = None):
     return fetch, calls
 
 
-def test_quali_was_wet_uses_fastf1_weather_when_loaded() -> None:
-    from f1pred.inference import quali_was_wet
-
-    fetch, calls = _openf1([])
-    assert quali_was_wet(_WithWeather([False, True]), "2026-12-06", fetch) is True
-    assert quali_was_wet(_WithWeather([False, False]), "2026-12-06", fetch) is False
-    assert calls == []
-
-
-def test_quali_was_wet_falls_back_to_openf1_without_timing_data() -> None:
+def test_quali_was_wet_reads_the_qualifying_weather_from_openf1() -> None:
     from f1pred.inference import quali_was_wet
 
     fetch, calls = _openf1([{"rainfall": 0}, {"rainfall": 1}])
-    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is True
+    assert quali_was_wet("2026-12-06", fetch) is True
     assert "date_start%3E=2026-12-03" in calls[0]
     assert calls[1].endswith("session_key=11432")
 
     fetch, _ = _openf1([{"rainfall": 0}])
-    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is False
+    assert quali_was_wet("2026-12-06", fetch) is False
 
 
 def test_quali_was_wet_assumes_dry_when_nothing_is_available() -> None:
     from f1pred.inference import quali_was_wet
 
     fetch, _ = _openf1([], sessions=[])
-    assert quali_was_wet(_NoTimingData(), "2026-12-06", fetch) is False
+    assert quali_was_wet("2026-12-06", fetch) is False
 
     def broken(url: str) -> object:
         raise OSError("network down")
 
-    assert quali_was_wet(_NoTimingData(), "2026-12-06", broken) is False
+    assert quali_was_wet("2026-12-06", broken) is False
 
 
 # ─── Practice loader: OpenF1 first (spec 016) ────────────────────────────────
@@ -345,13 +323,14 @@ def test_load_practice_builds_the_feature_frame_from_openf1(
 def test_load_practice_returns_none_when_no_source_has_laps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from f1pred import data, inference, openf1
+    from f1pred import inference, openf1
 
     def broken(_date: str, _fetch: object) -> dict[str, dict[str, float | None]]:
         raise OSError("network down")
 
     monkeypatch.setattr(openf1, "practice_features", broken)
-    monkeypatch.setattr(data, "_practice_features_by_driver", lambda _y, _r: {})
+    assert inference.load_practice("2026-12-06", 23) is None
+    monkeypatch.setattr(openf1, "practice_features", lambda _date, _fetch: {})
     assert inference.load_practice("2026-12-06", 23) is None
 
 
@@ -363,3 +342,50 @@ def test_build_race_features_warns_about_a_constructor_the_history_does_not_know
     with caplog.at_level(logging.WARNING):
         build_race_features("2026-06-07", 6, load_quali=lambda _d, _r: quali, history=_history())
     assert "constructor 'Red Bull' is not in the history" in caplog.text
+
+
+# ─── Qualifying loader on Jolpica (spec 025) ─────────────────────────────────
+
+
+def test_load_quali_builds_the_frame_from_jolpica(monkeypatch: pytest.MonkeyPatch) -> None:
+    from f1pred import inference, jolpica, openf1
+
+    qres = pd.DataFrame(
+        {
+            "Abbreviation": ["HAD", "VER", "PER"],
+            "TeamName": ["Red Bull", "Red Bull", "Cadillac F1 Team"],
+            "DriverNumber": ["6", "3", "11"],
+            "Position": [1, 4, 22],
+            "Q1": pd.to_timedelta([84.5, 84.6, 87.0], unit="s"),
+            "Q2": pd.to_timedelta([84.1, 84.3, None], unit="s"),
+            "Q3": pd.to_timedelta([83.956, 84.164, None], unit="s"),
+        }
+    )
+    meta = jolpica.RaceMeta(name="Abu Dhabi Grand Prix", date="2026-12-06")
+    monkeypatch.setattr(jolpica, "qualifying", lambda _y, _r: (qres, meta))
+    monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name, _fetch: True)
+
+    frame = inference.load_quali("2026-12-06", 23)
+    assert frame is not None
+    assert list(frame.columns) == inference.QUALI_COLUMNS
+    had, ver, per = (frame.iloc[i] for i in range(3))
+    assert (had["driver_code"], had["driver_number"], had["grid_position"]) == ("HAD", 6, 1)
+    assert had["constructor"] == "Red Bull Racing"
+    assert per["constructor"] == "Cadillac"
+    assert ver["quali_gap_to_pole_s"] == pytest.approx(0.208)
+    assert (had["quali_segment_reached"], per["quali_segment_reached"]) == (3, 1)
+    assert bool(had["is_wet"]) is True
+    assert had["circuit"] == "Abu Dhabi Grand Prix"
+
+
+def test_load_quali_is_none_without_qualifying_or_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    from f1pred import inference, jolpica
+
+    monkeypatch.setattr(jolpica, "qualifying", lambda _y, _r: None)
+    assert inference.load_quali("2027-03-07", 1) is None
+
+    def broken(_y: int, _r: int) -> None:
+        raise OSError("network down")
+
+    monkeypatch.setattr(jolpica, "qualifying", broken)
+    assert inference.load_quali("2027-03-07", 1) is None
