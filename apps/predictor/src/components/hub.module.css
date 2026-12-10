@@ -751,3 +751,8 @@
 .seasonNotice + .header {
   margin-top: var(--space-lg);
 }
+
+.lights {
+  align-self: flex-start;
+  margin-bottom: var(--space-xs);
+}

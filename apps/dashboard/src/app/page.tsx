@@ -1,4 +1,5 @@
 import { chooseSeason, seasonParam } from "@f1/shared";
+import { StartLights } from "@f1/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -128,6 +129,7 @@ export default async function HomePage({
       <main className={seasonStyles.page}>
         <header className={seasonStyles.banner}>
           <div>
+            <StartLights className={seasonStyles.lights} />
             <h1 className={seasonStyles.title}>F1 Race Intelligence</h1>
             <p className={seasonStyles.lead}>
               Zwei Systeme auf einer gemeinsamen AWS-Pipeline. Das eine sammelt nach jeder Session

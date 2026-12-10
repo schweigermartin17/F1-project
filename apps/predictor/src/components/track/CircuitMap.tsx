@@ -1,3 +1,4 @@
+import { DrawPath } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import type { CircuitPath } from "../../lib/circuits";
@@ -31,8 +32,13 @@ export function CircuitMap({ path, circuitName, accent = "#e10600" }: CircuitMap
             aria-label={`Streckenverlauf ${circuitName ?? ""}`}
           >
             {/* Casing + coloured racing line. */}
-            <path className={styles.trackPath} d={path.d} />
-            <path className={styles.trackPathInner} d={path.d} style={{ stroke: accent }} />
+            <DrawPath className={styles.trackPath} d={path.d} />
+            <DrawPath
+              className={styles.trackPathInner}
+              d={path.d}
+              style={{ stroke: accent }}
+              delay={0.25}
+            />
             {/* Start/finish marker. */}
             <circle className={styles.startDot} cx={path.start.x} cy={path.start.y} r={2.4} />
             {/* Animated lap dot. */}

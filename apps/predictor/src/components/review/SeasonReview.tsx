@@ -1,4 +1,5 @@
 import { driverTeamColor } from "@f1/shared";
+import { CountUp, GrowBar, StartLights } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import { formatRounds, type SeasonReview as Review, type Tally } from "../../lib/season-review";
@@ -26,6 +27,7 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
   return (
     <section className={`card ${styles.review}`} aria-labelledby="rueckblick">
       <header className={styles.head}>
+        <StartLights className={styles.lights} />
         <h1 id="rueckblick" className={styles.title}>
           Saisonrückblick {review.season}
         </h1>
@@ -62,12 +64,13 @@ export function SeasonReview({ review, standings, season = null }: SeasonReviewP
           <div>
             <h2 className={styles.blockTitle}>Rennsieger</h2>
             <ul className={styles.winners}>
-              {review.winners.map((w) => (
+              {review.winners.map((w, i) => (
                 <li key={w.code} className={styles.winner}>
                   <span className={styles.winnerCode}>{w.code}</span>
                   <span className={styles.winnerTrack}>
-                    <span
+                    <GrowBar
                       className={styles.winnerBar}
+                      delay={i * 0.06}
                       style={{
                         width: `${(w.wins / mostWins) * 100}%`,
                         background: driverTeamColor(w.code, standings).primary,
@@ -187,7 +190,9 @@ function verdict(review: Review): string {
 function Figure({ value, label }: { value: string; label: string }): ReactNode {
   return (
     <div className={styles.figure}>
-      <dd className={`${styles.figureValue} tnum`}>{value}</dd>
+      <dd className={`${styles.figureValue} tnum`}>
+        {/^\d+$/.test(value) ? <CountUp value={Number(value)} /> : value}
+      </dd>
       <dt className={styles.figureLabel}>{label}</dt>
     </div>
   );
@@ -207,7 +212,7 @@ function TallyItem({
     <div className={model ? `${styles.tally} ${styles.tallyModel}` : styles.tally}>
       <dt className={styles.tallyLabel}>{label}</dt>
       <dd className={`${styles.tallyValue} tnum`}>
-        {tally.hits} <span className={styles.tallyOf}>von {tally.slots}</span>
+        <CountUp value={tally.hits} /> <span className={styles.tallyOf}>von {tally.slots}</span>
       </dd>
       <dd className={styles.tallyRaces}>{tally.races} Rennen</dd>
     </div>

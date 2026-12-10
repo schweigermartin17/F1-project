@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "@f1/ui";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useTransition } from "react";
 
@@ -62,19 +63,12 @@ export function ExplorerBar({
 
       <div className={styles.group}>
         <span className={styles.groupLabel}>Session</span>
-        <div className={styles.tabs} role="group" aria-label="Session wählen">
-          {SESSION_OPTIONS.map((o) => (
-            <button
-              key={o.key}
-              type="button"
-              className={`${styles.tab} ${session === o.key ? styles.tabActive : ""}`}
-              aria-pressed={session === o.key}
-              onClick={() => setParam("session", o.key)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Session wählen"
+          value={session}
+          onChange={(key) => setParam("session", key)}
+          options={SESSION_OPTIONS.map((o) => ({ value: o.key, label: o.label }))}
+        />
       </div>
 
       <div className={styles.group}>

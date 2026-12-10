@@ -1,4 +1,5 @@
 import { teamColor } from "@f1/shared";
+import { Stagger, StaggerItem } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import styles from "./explorer.module.css";
@@ -20,12 +21,13 @@ export function PodiumStrip({ entries }: { entries: PodiumEntry[] }): ReactNode 
   const ordered = top.filter(Boolean) as PodiumEntry[];
 
   return (
-    <div className={styles.podium}>
+    <Stagger className={styles.podium} step={0.09}>
       {ordered.map((e) => {
         const color = teamColor(e.team);
         return (
-          <div
+          <StaggerItem
             key={e.position}
+            from="below"
             className={`${styles.podCard} ${e.position === 1 ? styles.podTop : ""}`}
           >
             <span className={styles.podBar} style={{ background: color.primary }} aria-hidden />
@@ -35,9 +37,9 @@ export function PodiumStrip({ entries }: { entries: PodiumEntry[] }): ReactNode 
             <div className={styles.podMeta}>
               {e.team}, {e.meta}
             </div>
-          </div>
+          </StaggerItem>
         );
       })}
-    </div>
+    </Stagger>
   );
 }

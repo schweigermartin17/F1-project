@@ -369,3 +369,7 @@
   font-size: 0.9375rem;
   max-width: none;
 }
+
+.lights {
+  margin-bottom: var(--space-md);
+}

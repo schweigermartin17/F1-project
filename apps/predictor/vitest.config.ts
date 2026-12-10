@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    // Motion's in-view detection needs an IntersectionObserver, which jsdom lacks.
+    setupFiles: ["../../packages/ui/src/setup.ts"],
     exclude: [...configDefaults.exclude, "e2e/**", ".next/**"],
   },
 });

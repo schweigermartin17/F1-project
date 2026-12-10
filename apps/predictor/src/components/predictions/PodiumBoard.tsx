@@ -6,16 +6,13 @@ import {
   modelProvenance,
   type PredictionApiResponse,
 } from "@f1/shared";
+import { Collapse, CountUp, Stagger, StaggerItem } from "@f1/ui";
 import { type ReactNode, useState } from "react";
 
 import { sortByPodium } from "../../lib/predictions-api";
 import type { DriverStanding } from "../../lib/standings-api";
 import styles from "../hub.module.css";
 import { ShapWaterfall } from "./ShapWaterfall";
-
-function pct(p: number): string {
-  return `${Math.round(p * 100)} %`;
-}
 
 export interface PodiumBoardProps {
   response: PredictionApiResponse | null;
@@ -72,7 +69,7 @@ export function PodiumBoard({
         <h2 className={styles.panelTitle}>Podiums-Vorhersage</h2>
         <span className={styles.panelMeta}>Modell {response.model_version}</span>
       </div>
-      <div className={styles.podium}>
+      <Stagger className={styles.podium}>
         {drivers.map((d, i) => {
           const isOpen = expanded === d.driver_number;
           const team = driverTeamColor(d.driver_code, standings);
@@ -80,7 +77,7 @@ export function PodiumBoard({
           // raw model output otherwise — one number for bar, label and order.
           const probability = effectivePodiumProbability(d);
           return (
-            <div
+            <StaggerItem
               key={d.driver_number}
               className={i < 3 ? styles.driver : `${styles.driver} ${styles.driverRest}`}
             >
@@ -106,12 +103,12 @@ export function PodiumBoard({
                   </span>
                 </span>
                 <span className={`${styles.prob} tnum`} data-testid="podium-prob">
-                  {pct(probability)}
+                  <CountUp value={Math.round(probability * 100)} duration={0.7} /> %
                 </span>
                 <span className={styles.chevron} aria-hidden />
               </button>
 
-              {isOpen ? (
+              <Collapse open={isOpen}>
                 <div className={styles.detail}>
                   {d.explanation ? (
                     <p className={styles.reason}>{d.explanation.bedrock_text}</p>
@@ -120,11 +117,11 @@ export function PodiumBoard({
                   )}
                   <ShapWaterfall contributions={d.shap_top} />
                 </div>
-              ) : null}
-            </div>
+              </Collapse>
+            </StaggerItem>
           );
         })}
-      </div>
+      </Stagger>
 
       {/* AC-6: what the number means and what the model has seen, without a click. */}
       <div className={styles.provenance}>

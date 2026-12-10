@@ -1,3 +1,4 @@
+import { StartLights } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import { STATS } from "../../lib/architecture-data";
@@ -19,6 +20,7 @@ export function Architecture(): ReactNode {
       <main className={styles.page}>
         <header className={styles.heroBanner}>
           <div className={styles.heroInner}>
+            <StartLights className={styles.lights} />
             <h1 className={styles.title}>Wie das hier gebaut ist</h1>
             <p className={styles.lead}>
               Ein F1-Portfolio aus zwei Systemen auf einer gemeinsamen AWS-Pipeline: ein{" "}
