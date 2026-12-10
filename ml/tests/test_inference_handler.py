@@ -162,3 +162,34 @@ def test_explanation_record_stamps_model_id_and_timestamp(deps: FakeDeps) -> Non
     assert rec.model_id == "claude-haiku-4-5-20251001"
     assert rec.cached_at == FIXED_NOW.isoformat()
     assert rec.bedrock_text.startswith("Begründung für: Fahrer:")
+
+
+def test_explanation_prompt_names_the_probability_the_site_shows(deps: FakeDeps) -> None:
+    import dataclasses
+    import re
+
+    from f1pred.normalize import normalize_podium_probabilities
+
+    prompts: list[str] = []
+
+    def record(_system: str, user: str) -> str:
+        prompts.append(user)
+        return "erklärt"
+
+    handle_inference(EVENT, dataclasses.replace(deps.build(), invoke_bedrock=record))
+
+    raw = [r.prediction.podium_probability for r in deps.predictions]
+    shown = normalize_podium_probabilities(raw)
+    named = [int(re.search(r"Wahrscheinlichkeit: (\d+) %", p).group(1)) for p in prompts]  # type: ignore[union-attr]
+    assert named == [int(s * 100 + 0.5) for s in shown]
+
+
+def test_refresh_explanations_writes_them_again_despite_the_cache(deps: FakeDeps) -> None:
+    for n in (1, 2, 3):
+        deps.cache[ExplanationKey("2026-06-07", 9, n, "0.1.0")] = "alte Erklärung"
+
+    summary = handle_inference({**EVENT, "refresh_explanations": True}, deps.build())
+
+    assert summary.cache_hits == 0
+    assert summary.bedrock_calls == 3
+    assert len(deps.explanations) == 3

@@ -4,7 +4,8 @@
 - [x] T2 `retrain.py` (backtest, gate, final fit) with tests
 - [x] T3 Run it: the gate did not pass, 0.3.0 is not published (see outcome)
 - [x] T4 Qualifying lap times from OpenF1 when Jolpica has none
-- [ ] T5 Deploy F1-Inference, predict and evaluate round 22
+- [x] T4b Explanations name the normalised probability
+- [ ] T5 Deploy F1-Inference, predict and evaluate round 22, rewrite the explanations of the backfilled rounds
 
 ## Outcome (2026-12-10)
 
