@@ -20,7 +20,7 @@ def _laps(rows: list[tuple[str, float | None, int, bool]]) -> pd.DataFrame:
 
 
 def _qres() -> pd.DataFrame:
-    """A small quali results frame mirroring FastF1's columns (Q1/Q2/Q3 as
+    """A small quali results frame with the columns of the qualifying frame (Q1/Q2/Q3 as
     Timedelta/NaT). VER+PER are team-mates; HAM is knocked out in Q2; SAR in Q1."""
     td = pd.to_timedelta
     return pd.DataFrame(
@@ -196,76 +196,108 @@ def test_long_run_pace_none_when_no_qualifying_stint() -> None:
     assert _practice_long_run_pace(laps, "VER") is None
 
 
-def test_loaded_returns_none_when_fastf1_never_loaded_the_data() -> None:
-    from f1pred.data import _normalize_practice_laps, loaded
-
-    class NoTimingData:
-        results = "ok"
-
-        @property
-        def laps(self) -> object:
-            raise RuntimeError("The data you are trying to access has not been loaded yet.")
-
-    session = NoTimingData()
-    assert loaded(session, "results") == "ok"
-    assert loaded(session, "laps") is None
-    assert loaded(session, "missing") is None
-    # The practice loader hands that None on; it must come back as an empty frame.
-    assert _normalize_practice_laps(loaded(session, "laps"), 0).empty
-
-
 def test_quali_gap_is_never_negative_when_an_earlier_segment_beat_the_pole_lap() -> None:
     import pandas as pd
 
     from f1pred.data import _quali_gap_seconds
 
-    class Quali:
-        results = pd.DataFrame(
-            {
-                "Abbreviation": ["NOR", "RUS"],
-                "Q1": pd.to_timedelta(["90.939s", "91.206s"]),
-                "Q2": pd.to_timedelta(["89.207s", "86.745s"]),
-                "Q3": pd.to_timedelta(["87.470s", "87.674s"]),
-            }
-        )
+    qres = pd.DataFrame(
+        {
+            "Abbreviation": ["NOR", "RUS"],
+            "Q1": pd.to_timedelta(["90.939s", "91.206s"]),
+            "Q2": pd.to_timedelta(["89.207s", "86.745s"]),
+            "Q3": pd.to_timedelta(["87.470s", "87.674s"]),
+        }
+    )
 
-    pole = Quali.results["Q3"].min()
-    assert _quali_gap_seconds(Quali(), "NOR", pole) == 0.0
-    assert _quali_gap_seconds(Quali(), "RUS", pole) == 0.0
+    pole = qres["Q3"].min()
+    assert _quali_gap_seconds(qres, "NOR", pole) == 0.0
+    assert _quali_gap_seconds(qres, "RUS", pole) == 0.0
+    assert _quali_gap_seconds(None, "RUS", pole) is None
 
 
 # ─── OpenF1 fallbacks for practice and race weather (spec 016) ───────────────
 
 
-def test_practice_features_fall_back_to_openf1_when_fastf1_has_no_laps(
+def test_practice_features_come_from_openf1_and_survive_its_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from f1pred import data, openf1
 
-    empty = pd.DataFrame(columns=data.PRACTICE_LAP_COLUMNS)
-    monkeypatch.setattr(data, "_load_practice_session_laps", lambda *_a: empty)
     monkeypatch.setattr(openf1, "practice_features", lambda _date: {"VER": {}})
-
-    assert data._practice_features_by_driver(2026, 23, "2026-12-06") == {"VER": {}}
+    assert data.practice_features_by_driver("2026-12-06") == {"VER": {}}
     # Without a race date there is nothing to look up.
-    assert data._practice_features_by_driver(2026, 23) == {}
+    assert data.practice_features_by_driver(None) == {}
+
+    def broken(_date: str) -> dict[str, dict[str, float | None]]:
+        raise OSError("network down")
+
+    monkeypatch.setattr(openf1, "practice_features", broken)
+    assert data.practice_features_by_driver("2026-12-06") == {}
 
 
-def test_race_was_wet_falls_back_to_openf1_then_to_dry(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_race_was_wet_asks_openf1_and_falls_back_to_dry(monkeypatch: pytest.MonkeyPatch) -> None:
     from f1pred import data, openf1
 
-    class NoWeather:
-        weather_data = None
-
-    class Wet:
-        weather_data = pd.DataFrame({"Rainfall": [False, True]})
-
-    assert data.race_was_wet(Wet(), None) is True
     monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name: True)
-    assert data.race_was_wet(NoWeather(), "2026-12-06") is True
+    assert data.race_was_wet("2026-12-06") is True
     monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name: None)
-    assert data.race_was_wet(NoWeather(), "2026-12-06") is False
-    assert data.race_was_wet(NoWeather(), None) is False
+    assert data.race_was_wet("2026-12-06") is False
+    assert data.race_was_wet(None) is False
+
+
+def test_load_race_builds_the_normalized_frame_from_jolpica_and_openf1(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from f1pred import data, jolpica, openf1
+
+    results = pd.DataFrame(
+        {
+            "Abbreviation": ["VER", "HAD"],
+            "TeamName": ["Red Bull", "Red Bull"],
+            "GridPosition": [4, 1],
+            "Position": [1, 5],
+            "Points": [25.0, 10.0],
+        }
+    )
+    qres = pd.DataFrame(
+        {
+            "Abbreviation": ["HAD", "VER"],
+            "TeamName": ["Red Bull", "Red Bull"],
+            "DriverNumber": ["6", "3"],
+            "Position": [1, 4],
+            "Q1": pd.to_timedelta([84.5, 84.6], unit="s"),
+            "Q2": pd.to_timedelta([84.1, 84.3], unit="s"),
+            "Q3": pd.to_timedelta([83.956, 84.164], unit="s"),
+        }
+    )
+    meta = jolpica.RaceMeta(name="Abu Dhabi Grand Prix", date="2026-12-06")
+    monkeypatch.setattr(jolpica, "race_results", lambda _y, _r: (results, meta))
+    monkeypatch.setattr(jolpica, "qualifying", lambda _y, _r: (qres, meta))
+    monkeypatch.setattr(openf1, "session_was_wet", lambda _date, _name: False)
+    monkeypatch.setattr(
+        openf1,
+        "practice_features",
+        lambda _date: {"VER": {"practice_best_pace_gap_s": 0.25, "practice_laps_count": 69}},
+    )
+
+    race = data.load_race(2026, 23)
+    assert race is not None
+    assert list(race.columns) == data.RACE_COLUMNS
+    ver = race[race["driver"] == "VER"].iloc[0]
+    assert ver["constructor"] == "Red Bull Racing"  # mapped to the history's spelling
+    assert ver["circuit"] == "Abu Dhabi Grand Prix"
+    assert ver["grid_position"] == 4
+    assert ver["quali_gap_to_pole_s"] == pytest.approx(0.208)
+    assert ver["quali_teammate_gap_s"] == pytest.approx(0.208)
+    assert ver["quali_grid_delta"] == 0
+    assert ver["practice_laps_count"] == 69
+    assert ver["finish_position"] == 1
+    # A driver without practice laps keeps the row; the fill policy handles the gap later.
+    assert race[race["driver"] == "HAD"].iloc[0]["practice_laps_count"] == 0
+
+    monkeypatch.setattr(jolpica, "race_results", lambda _y, _r: None)
+    assert data.load_race(2027, 1) is None
 
 
 def test_canonical_constructor_maps_ergast_names_to_the_history_names() -> None:
@@ -327,3 +359,12 @@ def test_fill_quali_times_leaves_a_frame_with_times_alone(monkeypatch: pytest.Mo
     data.fill_quali_times(qres, "2026-11-29")
     data.fill_quali_times(None, "2026-11-29")
     assert qres["Q1"].iloc[0].total_seconds() == pytest.approx(83.0)
+
+
+def test_canonical_circuit_keeps_one_name_per_race() -> None:
+    from f1pred.data import canonical_circuit
+
+    assert canonical_circuit("Brazilian Grand Prix") == "São Paulo Grand Prix"
+    assert canonical_circuit("Abu Dhabi Grand Prix") == "Abu Dhabi Grand Prix"
+    # Run on another track than the Bahrain Grand Prix: must not inherit its history.
+    assert canonical_circuit("Bahrain Grand Prix in Malaysia") == "Bahrain Grand Prix in Malaysia"

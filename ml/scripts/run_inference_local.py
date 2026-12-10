@@ -1,7 +1,7 @@
 """Local inference driver — mirrors infra/lambda/inference/lambda_function.py.
 
 Runs the *same* pure `handle_inference` with real Bedrock + real DDB, but loads
-the model from a local artifact and uses the warm local FastF1 cache. Used for the
+the model from a local artifact and fetches qualifying and practice live. Used for the
 T14 smoke run when the Lambda's cold /tmp cache trips Ergast's 500-calls/h limit.
 
     AWS_PROFILE=private python scripts/run_inference_local.py 2026-05-03 4 0.1.0
@@ -25,7 +25,7 @@ from f1pred.aws_io import (
 )
 from f1pred.data import RACE_COLUMNS
 from f1pred.ddb_keys import explanation_sk, race_pk
-from f1pred.inference import build_race_features, fastf1_load_quali
+from f1pred.inference import build_race_features, load_practice, load_quali
 from f1pred.inference_handler import (
     ExplanationKey,
     InferenceDeps,
@@ -50,10 +50,14 @@ def _load_model(version: str) -> XGBClassifier:
 
 def _load_features(race_date: str, round_number: int, version: str) -> Any:
     # Precomputed history artifact (models/<version>/history.csv) — only the
-    # upcoming quali is fetched live, so FastF1's 500-calls/h limit is never hit.
+    # upcoming quali is fetched live, about a dozen requests to Jolpica and OpenF1.
     history = pd.read_csv(f"artifacts/{version}/history.csv")[RACE_COLUMNS]
     return build_race_features(
-        race_date, round_number, load_quali=fastf1_load_quali, history=history
+        race_date,
+        round_number,
+        load_quali=load_quali,
+        history=history,
+        load_practice=load_practice,
     )
 
 

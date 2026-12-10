@@ -28,4 +28,4 @@ and qualifying, and pays for that wrapper:
 
 ## Out of scope
 
-Retraining; the training notebook of the 0.1/0.2 models (kept as a record, its loader names are updated).
+Retraining. The training notebook of the 0.1 and 0.2 models stays as a record of how they were built; it no longer runs, `scripts/retrain.py` has taken its place.

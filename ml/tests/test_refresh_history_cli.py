@@ -1,6 +1,6 @@
 """Tests for the pure argument handling of `scripts/refresh_history.py`.
 
-The script itself needs FastF1, network and AWS, so only its pure parts are
+The script itself needs network and AWS, so only its pure parts are
 exercised here — loaded by path because `scripts/` is not an importable package.
 """
 
@@ -56,7 +56,7 @@ def test_rejects_an_empty_spec() -> None:
 
 
 def test_resolve_rounds_prefers_an_explicit_spec() -> None:
-    # No FastF1 call happens on this path, which is what makes it testable.
+    # No network call happens on this path, which is what makes it testable.
     empty = pd.DataFrame(columns=RACE_COLUMNS)
     assert script.resolve_rounds(empty, 2026, "2-4") == [2, 3, 4]
 

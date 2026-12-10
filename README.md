@@ -184,6 +184,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 22 | [Singapur-Palette](specs/022-singapore-palette/spec.md) | ✅ deployed | Farben nach Audis Sonderlackierung für Singapur 2026: eisblaues Titan-Silber, Indigo, Carbon-Schwarz, Audi-Rot; ein eigenes Kachelband im Kopfbereich |
 | 23 | [Bedienung](specs/023-ux/spec.md) | ✅ deployed | Rennleiste statt Auswahlfeld (mit Ladeanzeige am angeklickten Rennen), Tower zeigt acht Fahrer und den Rest auf Wunsch, Treffer als Marken, Sprunglinks, Skip-Link, Kalender nur noch einmal |
 | 24 | [Aufgeräumt](specs/024-clean/spec.md) | ✅ deployed | Weiche weiße Flächen statt Linien, mitlaufende Kopfzeile; Vorhersage in zwei Ansichten (Rennen, Saisonrückblick), eine Ergebnis-Box statt drei; Saison-Seite mit Reitern für Ergebnis, Positionsverlauf, Pace und Strategie |
+| 25 | [Ohne FastF1](specs/025-without-fastf1/spec.md) | ✅ deployed | Ergebnisse und Qualifikation direkt von Jolpica, Training und Wetter von OpenF1; FastF1 ist aus Code, Abhängigkeiten und Container-Image entfernt. Historie `0.2.3` in einem Durchgang neu gebaut |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 
@@ -205,12 +206,12 @@ Neu-Training brauchen.
 
 Zwei Grenzen, die die Oberfläche selbst nennt statt sie zu kaschieren:
 
-- Das aktive Modell `0.2.2` ist weiterhin auf **2022–2025 trainiert** — nur sein
+- Das aktive Modell `0.2.3` ist weiterhin auf **2022–2025 trainiert** — nur sein
   History-Artefakt reicht inzwischen bis zum letzten Rennen der Saison 2026, sodass die drei
   Formkurven-Merkmale (Fahrerform, Teamform, Streckenhistorie) die laufende Saison
   abbilden. Das Neu-Training auf 2026-Daten steht weiterhin aus; im Jahr der größten
   Regeländerung der F1-Geschichte bleibt das die wichtigste offene Schwäche.
-  `0.2.1` und `0.2.2` enthalten dasselbe `model.json` wie `0.2.0` — die älteren
+  `0.2.1` bis `0.2.3` enthalten dasselbe `model.json` wie `0.2.0` — die älteren
   Versionen bleiben eingefroren, damit die unter ihnen gespeicherten Vorhersagen
   (Runden 1–11 unter `0.2.0`, 12–23 unter `0.2.1`) reproduzierbar bleiben
   (Constitution IX). `ml/scripts/refresh_history.py`

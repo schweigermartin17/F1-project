@@ -1,57 +1,26 @@
 """Data layer — load historical races into the normalized frame features.py wants.
 
-FastF1 is imported lazily inside the default loaders, and the per-race loader +
-round lister are injectable, so the orchestration (`load_seasons`) is unit-tested
-without any network or FastF1 install. The real FastF1 path runs in the training
-notebook (T11/T12), cached in `.fastf1-cache/`.
+Results and qualifying come from Jolpica, practice laps and rain from OpenF1 (spec 025; FastF1
+was the wrapper around both until its timing archive stopped answering). The per-race loader and
+the round lister are injectable, so the orchestration (`load_seasons`) is unit-tested without any
+network.
 
-Normalized race columns (one row per race×driver):
-  year, round, driver, constructor, circuit, grid_position,
-  quali_gap_to_pole_s, is_wet, points, finish_position
+Normalized race columns (one row per race×driver): see `RACE_COLUMNS`.
 """
 
 import logging
 import math
-import os
 from collections.abc import Callable, Iterable
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-#: FastF1 HTTP cache. Defaults relative to CWD (the notebook runs from `ml/`);
-#: read-only filesystems (e.g. Lambda's `/var/task`) override via
-#: `FASTF1_CACHE_DIR` to point at a writable dir like `/tmp/.fastf1-cache`.
-CACHE_DIR = os.environ.get("FASTF1_CACHE_DIR", ".fastf1-cache")
-
-
-def _enable_cache() -> None:
-    """Enable the FastF1 cache, creating the dir first (FastF1 won't create it)."""
-    import fastf1  # noqa: PLC0415 — lazy so the module imports without FastF1
-
-    Path(CACHE_DIR).mkdir(parents=True, exist_ok=True)
-    fastf1.Cache.enable_cache(CACHE_DIR)
-
-
-def loaded(session: Any, attr: str) -> Any:
-    """A FastF1 session property, or None when its data never loaded.
-
-    FastF1 raises `DataNotLoadedError` from the property itself when the live-timing archive had
-    nothing for the session. That is not an `AttributeError`, so `getattr(session, attr, None)`
-    lets it through (spec 014: this took the autumn 2026 predictions down).
-    """
-    try:
-        return getattr(session, attr, None)
-    except Exception as exc:  # noqa: BLE001 — FastF1 raises its own error types here
-        logger.warning("FastF1 session has no %s: %s", attr, exc)
-        return None
-
 
 #: Team names as Jolpica/Ergast spells them → the names the history uses (those of the timing
-#: feed). FastF1 took `TeamName` from the timing feed while that existed and falls back to the
-#: Ergast spelling since; without this mapping a team splits in two and its form is lost.
+#: feed, which was the source while it existed). Without this mapping a team splits in two and
+#: its form is lost.
 _ERGAST_CONSTRUCTORS = {
     "Red Bull": "Red Bull Racing",
     "Alpine F1 Team": "Alpine",
@@ -65,6 +34,18 @@ def canonical_constructor(name: str, year: int) -> str:
     if name == "RB F1 Team":
         return "RB" if year <= 2024 else "Racing Bulls"
     return _ERGAST_CONSTRUCTORS.get(name, name)
+
+
+#: Race names as Jolpica has them → the names the history uses. The circuit column keys the
+#: track history, so one race under two names loses its past. Measured against 2022–2026: only
+#: this one differs. ("Bahrain Grand Prix in Malaysia", 2026 round 16, is deliberately not
+#: mapped: it was run on a different track than the Bahrain Grand Prix.)
+_RACE_NAMES = {"Brazilian Grand Prix": "São Paulo Grand Prix"}
+
+
+def canonical_circuit(race_name: str) -> str:
+    """The history's name for a race (spec 025)."""
+    return _RACE_NAMES.get(race_name, race_name)
 
 
 RACE_COLUMNS = [
@@ -89,7 +70,7 @@ RACE_COLUMNS = [
 
 #: (year, round) -> normalized race frame, or None if the data isn't available.
 LoadRace = Callable[[int, int], pd.DataFrame | None]
-#: year -> the round numbers held by FastF1 for that season.
+#: year -> the round numbers on that season's calendar.
 RoundsForYear = Callable[[int], Iterable[int]]
 
 
@@ -113,47 +94,32 @@ def load_seasons(
     return pd.concat(frames, ignore_index=True)
 
 
-# ─── Default FastF1-backed loaders (exercised in the real run, not in CI) ──────
+# ─── Default loaders: Jolpica for results and qualifying, OpenF1 for the rest ──
 
 
-def fastf1_rounds_for_year(year: int) -> list[int]:
-    """Round numbers of the conventional races in a season (lazy FastF1 import)."""
-    import fastf1  # noqa: PLC0415 — lazy so the module imports without FastF1
+def rounds_for_year(year: int) -> list[int]:
+    """Round numbers on a season's calendar."""
+    from f1pred import jolpica  # noqa: PLC0415 — keeps the network client out of light imports
 
-    _enable_cache()
-    schedule = fastf1.get_event_schedule(year, include_testing=False)
-    return [int(r) for r in schedule["RoundNumber"].tolist() if int(r) >= 1]
+    return jolpica.rounds_for_year(year)
 
 
-def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
-    """Load + normalize one race (Race + Qualifying + Weather). None on missing data."""
-    import fastf1  # noqa: PLC0415
-    from fastf1.exceptions import RateLimitExceededError  # noqa: PLC0415
+def load_race(year: int, rnd: int) -> pd.DataFrame | None:
+    """Load + normalize one race (result, qualifying, practice, rain). None before it is run."""
+    from f1pred import jolpica  # noqa: PLC0415
 
-    _enable_cache()
-    try:
-        race = fastf1.get_session(year, rnd, "R")
-        race.load(telemetry=False, weather=True, messages=False)
-        quali = fastf1.get_session(year, rnd, "Q")
-        quali.load(telemetry=False, weather=False, messages=False)
-    except RateLimitExceededError:
-        # Transient, not missing data: propagate so the caller can back off and
-        # resume from cache rather than silently dropping the round (R-4).
-        raise
-    except Exception as exc:  # noqa: BLE001 — FastF1 raises broadly on missing data
-        logger.warning("FastF1 load failed for %s round %s: %s", year, rnd, exc)
+    loaded_race = jolpica.race_results(year, rnd)
+    if loaded_race is None:
         return None
+    results, meta = loaded_race
+    loaded_quali = jolpica.qualifying(year, rnd)
+    qres = loaded_quali[0] if loaded_quali is not None else None
 
-    results = race.results
-    if results is None or len(results) == 0:
-        return None
-
-    qres = loaded(quali, "results")
-    race_date = _event_date(race)
+    race_date = meta.date or None
     fill_quali_times(qres, race_date)
     pole_time = qres["Q3"].dropna().min() if qres is not None else None
-    is_wet = race_was_wet(race, race_date)
-    circuit = str(race.event["EventName"])
+    is_wet = race_was_wet(race_date)
+    circuit = canonical_circuit(meta.name)
 
     # Quali classification position per driver (for the grid-delta) and the
     # FP1–FP3 pace features, computed once per race (Const. III: reuse helpers).
@@ -162,7 +128,7 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
         if qres is not None
         else {}
     )
-    practice = _practice_features_by_driver(year, rnd, race_date)
+    practice = practice_features_by_driver(race_date)
 
     rows = []
     for _, r in results.iterrows():
@@ -177,7 +143,7 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
                 "constructor": canonical_constructor(team, year),
                 "circuit": circuit,
                 "grid_position": _to_int(r.get("GridPosition")),
-                "quali_gap_to_pole_s": _quali_gap_seconds(quali, abbr, pole_time),
+                "quali_gap_to_pole_s": _quali_gap_seconds(qres, abbr, pole_time),
                 "is_wet": is_wet,
                 "quali_segment_reached": (
                     _quali_segment_reached(qres, abbr) if qres is not None else None
@@ -198,53 +164,11 @@ def fastf1_load_race(year: int, rnd: int) -> pd.DataFrame | None:
     return pd.DataFrame(rows, columns=RACE_COLUMNS)
 
 
-def _normalize_practice_laps(laps: Any, stint_offset: int) -> pd.DataFrame:
-    """Flatten a FastF1 FP laps frame into PRACTICE_LAP_COLUMNS. `stint_offset`
-    keeps stint numbers distinct when frames from several sessions are pooled."""
-    if laps is None or len(laps) == 0:
-        return pd.DataFrame(columns=PRACTICE_LAP_COLUMNS)
-    accurate = (
-        laps["IsAccurate"].astype(bool)
-        if "IsAccurate" in laps
-        else pd.Series([False] * len(laps), index=laps.index)
-    )
-    out = pd.DataFrame(
-        {
-            "driver_code": laps["Driver"].astype(str),
-            "lap_time_s": laps["LapTime"].dt.total_seconds(),
-            "stint": laps["Stint"].fillna(0).astype(int) + stint_offset,
-            "is_accurate": accurate,
-        }
-    )
-    return out.reset_index(drop=True)
-
-
-def _load_practice_session_laps(
-    year: int, rnd: int, identifier: str, stint_offset: int
-) -> pd.DataFrame:
-    """Load one practice session's laps as PRACTICE_LAP_COLUMNS. Rate limits
-    propagate (R-1 backoff); a missing/cancelled session yields an empty frame
-    (the fill policy in features.py handles the absence, R-3/R-4)."""
-    import fastf1  # noqa: PLC0415
-    from fastf1.exceptions import RateLimitExceededError  # noqa: PLC0415
-
-    _enable_cache()
-    try:
-        session = fastf1.get_session(year, rnd, identifier)
-        session.load(laps=True, telemetry=False, weather=False, messages=False)
-    except RateLimitExceededError:
-        raise
-    except Exception as exc:  # noqa: BLE001 — FastF1 raises broadly on missing data
-        logger.warning("FastF1 %s load failed for %s round %s: %s", identifier, year, rnd, exc)
-        return pd.DataFrame(columns=PRACTICE_LAP_COLUMNS)
-    return _normalize_practice_laps(loaded(session, "laps"), stint_offset)
-
-
 def practice_features_from_laps(
     fp1: pd.DataFrame, fp2: pd.DataFrame, fp3: pd.DataFrame
 ) -> dict[str, dict[str, float | None]]:
     """Per-driver practice features (D-4) from three `PRACTICE_LAP_COLUMNS` frames: pace from
-    FP2+FP3, laps count from FP1–FP3. Source-agnostic, used for FastF1 and OpenF1 laps alike."""
+    FP2+FP3, laps count from FP1–FP3. Works on any laps in `PRACTICE_LAP_COLUMNS`."""
     frames = [f for f in (fp1, fp2, fp3) if not f.empty]
     if not frames:
         return {}
@@ -261,33 +185,22 @@ def practice_features_from_laps(
     }
 
 
-def _practice_features_by_driver(
-    year: int, rnd: int, race_date: str | None = None
-) -> dict[str, dict[str, float | None]]:
-    """Per-driver practice features of one weekend. FastF1 first (seasons in the local cache),
-    OpenF1 when it has no laps and the race date is known (spec 016). Stint offsets keep
-    per-session stints from merging."""
-    features = practice_features_from_laps(
-        _load_practice_session_laps(year, rnd, "FP1", 0),
-        _load_practice_session_laps(year, rnd, "FP2", 1000),
-        _load_practice_session_laps(year, rnd, "FP3", 2000),
-    )
-    if features or race_date is None:
-        return features
+def practice_features_by_driver(race_date: str | None) -> dict[str, dict[str, float | None]]:
+    """Per-driver practice features of the weekend ending on `race_date`, from OpenF1. Empty when
+    the date is unknown or OpenF1 cannot be read: the fill policy then supplies neutral values."""
+    if race_date is None:
+        return {}
     from f1pred import openf1  # noqa: PLC0415 — openf1 imports this module
 
     try:
         return openf1.practice_features(race_date)
     except Exception as exc:  # noqa: BLE001 — network or shape failure: no practice features
-        logger.warning("OpenF1 practice lookup failed for %s round %s: %s", year, rnd, exc)
+        logger.warning("OpenF1 practice lookup failed for %s: %s", race_date, exc)
         return {}
 
 
-def race_was_wet(race: Any, race_date: str | None) -> bool:
-    """Rain during the race: FastF1's weather when loaded, else OpenF1, else dry (spec 016)."""
-    weather = loaded(race, "weather_data")
-    if weather is not None and "Rainfall" in weather:
-        return bool(weather["Rainfall"].any())
+def race_was_wet(race_date: str | None) -> bool:
+    """Rain during the race, from OpenF1. Dry, with a warning, when that cannot be found out."""
     if race_date is None:
         return False
     from f1pred import openf1  # noqa: PLC0415
@@ -301,14 +214,6 @@ def race_was_wet(race: Any, race_date: str | None) -> bool:
         logger.warning("no weather for the %s race, assuming a dry race", race_date)
         return False
     return wet
-
-
-def _event_date(session: Any) -> str | None:
-    """The race day of a FastF1 session's event as `YYYY-MM-DD`, None if unknown."""
-    try:
-        return str(pd.Timestamp(session.event["EventDate"]).date())
-    except Exception:  # noqa: BLE001 — missing or unparsable schedule entry
-        return None
 
 
 def fill_quali_times(qres: pd.DataFrame | None, race_date: str | None) -> None:
@@ -338,8 +243,9 @@ def fill_quali_times(qres: pd.DataFrame | None, race_date: str | None) -> None:
     logger.info("qualifying lap times for %s taken from OpenF1", race_date)
 
 
-def _quali_gap_seconds(quali: Any, abbreviation: str, pole_time: Any) -> float | None:
-    qres = loaded(quali, "results")
+def _quali_gap_seconds(
+    qres: pd.DataFrame | None, abbreviation: str, pole_time: Any
+) -> float | None:
     if qres is None or pole_time is None:
         return None
     row = qres[qres["Abbreviation"] == abbreviation]
@@ -413,7 +319,7 @@ def _quali_teammate_gap(qres: pd.DataFrame, abbreviation: str, team: str) -> flo
 
 # ── Practice (FP1–FP3) pace helpers ───────────────────────────────────────────
 # All operate on a *normalized* practice-laps frame so they're net-free testable;
-# the FastF1 loader (T5) flattens raw FP laps into these columns first.
+# the OpenF1 loader flattens raw practice laps into these columns first.
 
 #: Columns a normalized practice-laps frame carries (one row per driver lap).
 PRACTICE_LAP_COLUMNS = ["driver_code", "lap_time_s", "stint", "is_accurate"]
