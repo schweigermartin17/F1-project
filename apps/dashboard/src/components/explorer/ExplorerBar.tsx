@@ -8,6 +8,9 @@ import type { DriverStanding, RaceMeta } from "../../lib/f1-api";
 import styles from "./explorer.module.css";
 
 export interface ExplorerBarProps {
+  /** The season on screen and the ones that can be chosen, newest first (spec 021). */
+  season: number;
+  seasons: number[];
   races: RaceMeta[];
   drivers: DriverStanding[];
   round: number;
@@ -22,6 +25,8 @@ export interface ExplorerBarProps {
  * dims the bar while the new view streams in (subtle motion).
  */
 export function ExplorerBar({
+  season,
+  seasons,
   races,
   drivers,
   round,
@@ -42,9 +47,37 @@ export function ExplorerBar({
     });
   }
 
+  // Rounds and drivers belong to a season: a new season starts from its own default race, without a focus.
+  function setSeason(value: string): void {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("season", value);
+    params.delete("round");
+    params.delete("driver");
+    startTransition(() => {
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    });
+  }
+
   return (
     <div className={`${styles.bar} ${pending ? styles.barPending : ""}`}>
-      <div className={styles.group}>
+      {seasons.length > 1 ? (
+        <div className={styles.group}>
+          <span className={styles.groupLabel}>Saison</span>
+          <select
+            className={styles.select}
+            aria-label="Saison wählen"
+            value={String(season)}
+            onChange={(e) => setSeason(e.target.value)}
+          >
+            {seasons.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      <div className={`${styles.group} ${styles.groupRace}`}>
         <span className={styles.groupLabel}>Rennen</span>
         <select
           className={styles.select}

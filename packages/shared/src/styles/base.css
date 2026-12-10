@@ -208,6 +208,110 @@ main {
   color: var(--screen-fg);
 }
 
+/* ── Status pages: error, not found, loading (spec 021) ───────────────── */
+
+.statusPage,
+.loadingPage {
+  padding-top: var(--space-3xl);
+}
+
+/* The kerb again: run wide, this is where the page ends. */
+.statusPage::before {
+  content: "";
+  display: block;
+  width: 7rem;
+  height: 0.75rem;
+  margin-bottom: var(--space-xl);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 0.875rem,
+    var(--surface) 0.875rem 1.75rem
+  );
+  outline: 1px solid var(--border);
+}
+
+.statusPage h1 {
+  margin: var(--space-sm) 0 var(--space-lg);
+  max-width: 16ch;
+}
+
+.statusText {
+  max-width: 52ch;
+  font-size: 1.125rem;
+}
+
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-xl);
+  margin-top: var(--space-xl);
+}
+
+.statusMeta {
+  margin-top: var(--space-xl);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* The one filled control. Ink by default; the kerb red answers the pointer. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-lg);
+  border: 2px solid var(--fg);
+  border-radius: var(--radius-md);
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+  color: var(--surface);
+}
+
+.skeleton {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  animation: skeletonPulse 1.2s ease-in-out infinite alternate;
+}
+
+.skeletonTitle {
+  width: min(28rem, 80%);
+  height: clamp(2.25rem, 6vw, 4rem);
+  margin: var(--space-sm) 0 var(--space-lg);
+}
+
+.skeletonLine {
+  width: min(40rem, 100%);
+  height: 1.125rem;
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-xl);
+  margin-top: var(--space-2xl);
+}
+
+.skeletonPanel {
+  height: 14rem;
+}
+
+@keyframes skeletonPulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
 .kicker {
   font-size: 0.875rem;
   font-weight: 600;

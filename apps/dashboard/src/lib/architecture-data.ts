@@ -193,8 +193,8 @@ export interface Stat {
 
 export const STATS: Stat[] = [
   { value: "2", label: "Systeme" },
-  { value: "3", label: "AWS-Stacks" },
-  { value: "10", label: "Lambdas" },
+  { value: "4", label: "AWS-Stacks" },
+  { value: "13", label: "Lambdas" },
   { value: "~1 €", label: "pro Monat" },
   { value: "100 %", label: "als Code (IaC)" },
 ];

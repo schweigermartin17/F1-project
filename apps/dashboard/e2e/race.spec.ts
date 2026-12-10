@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 test("dashboard loads, shows data and connection status", async ({ page }) => {
   await page.goto("/live");
 
-  await expect(page.getByRole("heading", { name: "F1 Live Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Live-Dashboard" })).toBeVisible();
 
   // Connection badge is always rendered (status text: open/connecting/…).
   await expect(page.getByLabel(/connection/)).toBeVisible();
@@ -27,4 +27,12 @@ test("replay controls are present and speed is selectable", async ({ page }) => 
   const fourX = page.getByRole("button", { name: "4×" });
   await fourX.click();
   await expect(fourX).toHaveAttribute("aria-pressed", "true");
+});
+
+test("an unknown address gets the German not-found page with a way back", async ({ page }) => {
+  const response = await page.goto("/gibt-es-nicht");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
+  await page.getByRole("link", { name: "Zur Saison" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("F1 Race Intelligence");
 });

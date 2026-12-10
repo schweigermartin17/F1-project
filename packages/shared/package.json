@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./ws-token": "./src/ws-token.ts",
     "./jolpica": "./src/jolpica-fetch.ts",
+    "./og": "./src/og.ts",
     "./base.css": "./src/styles/base.css"
   },
   "scripts": {

@@ -5,7 +5,14 @@ import type { DriverStanding } from "../lib/standings-api";
 import styles from "./hub.module.css";
 
 /** Compact championship context — top drivers, team-colour dotted. */
-export function StandingsMini({ rows }: { rows: DriverStanding[] | null }): ReactNode {
+export function StandingsMini({
+  rows,
+  emptyNote,
+}: {
+  rows: DriverStanding[] | null;
+  /** Replaces the generic line where the reason is known, e.g. a season without a race (spec 021). */
+  emptyNote?: string | undefined;
+}): ReactNode {
   return (
     <section className={`card ${styles.col4}`}>
       <div className={styles.panelHead}>
@@ -13,7 +20,7 @@ export function StandingsMini({ rows }: { rows: DriverStanding[] | null }): Reac
         <span className={styles.panelMeta}>Fahrer</span>
       </div>
       {!rows || rows.length === 0 ? (
-        <p className={styles.empty}>WM-Stand nicht verfügbar.</p>
+        <p className={styles.empty}>{emptyNote ?? "WM-Stand nicht verfügbar."}</p>
       ) : (
         <table className={styles.standTable}>
           <tbody>

@@ -1,3 +1,4 @@
+import { seasonQuery } from "@f1/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -17,12 +18,15 @@ function shortDate(iso: string): string {
  *  driver focus), the selected race is marked, past races dimmed (AC-5). */
 export function CalendarRail({
   races,
+  season,
   selectedRound,
   nextRound,
   session,
   driver,
 }: {
   races: RaceMeta[];
+  /** The explicit `?season=` to keep in every link; null on the default season (spec 021). */
+  season: number | null;
   selectedRound: number;
   nextRound: number | null;
   session: SessionKey;
@@ -31,15 +35,17 @@ export function CalendarRail({
   return (
     <div className={styles.rail}>
       {races.map((r) => {
-        const params = new URLSearchParams({ round: String(r.round) });
-        if (session !== "race") params.set("session", session);
-        if (driver) params.set("driver", driver);
+        const query = seasonQuery(season, {
+          round: r.round,
+          session: session === "race" ? null : session,
+          driver,
+        });
         const isSelected = r.round === selectedRound;
         const isPast = nextRound !== null && r.round < nextRound;
         return (
           <Link
             key={r.round}
-            href={`/?${params.toString()}`}
+            href={`/${query}`}
             scroll={false}
             className={`${styles.railItem} ${isSelected ? styles.railSelected : ""} ${
               isPast ? styles.railPast : ""

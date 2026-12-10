@@ -2,10 +2,15 @@
 /* global console, fetch, process, setTimeout, URL */
 // Writes packages/shared/src/data/jolpica-snapshot.json: the raw Jolpica answers both apps fall back to
 // when the live API is unreachable or rate-limited (spec 011). Run after a race weekend: `pnpm snapshot`.
-import { writeFileSync } from "node:fs";
+//
+// `pnpm snapshot` refreshes the season Jolpica calls `current`; `pnpm snapshot 2026` a named one. Other stored
+// seasons are kept (spec 021), so a run in January, when `current` is a season without a race, adds that
+// calendar and leaves the finished season in place.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+import { mergeSnapshot } from "./snapshot-merge.mjs";
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
-const SEASON = Number(process.argv[2] ?? new Date().getUTCFullYear());
 const OUT = new URL("../packages/shared/src/data/jolpica-snapshot.json", import.meta.url);
 // Jolpica sits behind a bot filter that challenges the default Node user agent. Say who we are.
 const HEADERS = {
@@ -40,7 +45,10 @@ async function get(path, query = "") {
 }
 
 const entries = {};
-const schedule = await get(`${SEASON}`);
+const requested = process.argv[2];
+const schedule = await get(requested ?? "current");
+const SEASON = Number(requested ?? schedule.MRData.RaceTable.season);
+if (!Number.isInteger(SEASON)) throw new Error("Jolpica did not say which season `current` is");
 entries[`${SEASON}`] = schedule;
 entries[`${SEASON}/driverstandings`] = await get(`${SEASON}/driverstandings`);
 entries[`${SEASON}/constructorstandings`] = await get(`${SEASON}/constructorstandings`);
@@ -62,8 +70,16 @@ for (const circuit of circuits) {
   );
 }
 
-writeFileSync(
-  OUT,
-  JSON.stringify({ season: SEASON, lastRound, takenAt: new Date().toISOString(), entries }),
+const text = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
+const previous = text.trim() ? JSON.parse(text) : null;
+const merged = mergeSnapshot(previous, {
+  season: SEASON,
+  lastRound,
+  takenAt: new Date().toISOString(),
+  entries,
+});
+writeFileSync(OUT, JSON.stringify(merged));
+console.log(
+  `${Object.keys(entries).length} answers, season ${SEASON}, last round ${lastRound}; ` +
+    `stored seasons: ${Object.keys(merged.seasons).join(", ")}; pages fall back to ${merged.season}`,
 );
-console.log(`${Object.keys(entries).length} answers, season ${SEASON}, last round ${lastRound}`);

@@ -1,7 +1,7 @@
 import "@f1/shared/base.css";
 import "./globals.css";
 
-import { tokensToCssVars } from "@f1/shared";
+import { siteMetadata, tokensToCssVars } from "@f1/shared";
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
@@ -14,10 +14,12 @@ const archivo = Archivo({
   display: "swap",
 });
 
-export const metadata: Metadata = {
+// Base URL, title scheme, Open Graph and Twitter data (spec 021); icon and preview image sit next to this file.
+export const metadata: Metadata = siteMetadata("dashboard", {
   title: "F1 Race Intelligence",
-  description: "F1-Portfolio: Live-Telemetrie, ML-Podium-Predictor und Saison-Übersicht.",
-};
+  description:
+    "Die Formel-1-Saison zum Nachschlagen: jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich, ein Live-Dashboard mit Wiedergabe aus dem Archiv und die Architektur dahinter.",
+});
 
 export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
   return (

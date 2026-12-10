@@ -1,5 +1,6 @@
 "use client";
 
+import { seasonQuery } from "@f1/shared";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -9,18 +10,20 @@ import styles from "../hub.module.css";
 export interface RoundSelectorProps {
   races: ScheduledRace[];
   round: number;
+  /** The explicit `?season=` to keep; null on the default season (spec 021). */
+  season?: number | null;
 }
 
 /**
  * Round picker for the prediction archive (T10/AC-4): every race of the
  * season schedule is selectable, not just the current one. Picking a round
- * pushes `?round=N` — a plain navigation (not a URLSearchParams merge, this
- * page has no other params to preserve) so the whole hub re-resolves around
- * it server-side and the result is a shareable, bookmarkable link. Rounds
+ * pushes `?round=N` (plus `season=` when one is pinned, spec 021) so the
+ * whole hub re-resolves around it server-side and the result is a shareable,
+ * bookmarkable link. Rounds
  * without a prediction yet simply show `PodiumBoard`'s existing empty state
  * (AC-11) — no availability check here, kept deliberately simple (plan §2.1).
  */
-export function RoundSelector({ races, round }: RoundSelectorProps): ReactNode {
+export function RoundSelector({ races, round, season = null }: RoundSelectorProps): ReactNode {
   const router = useRouter();
 
   if (races.length === 0) return null;
@@ -32,7 +35,7 @@ export function RoundSelector({ races, round }: RoundSelectorProps): ReactNode {
         className={styles.select}
         aria-label="Runde wählen"
         value={String(round)}
-        onChange={(e) => router.push(`/?round=${e.target.value}`)}
+        onChange={(e) => router.push(`/${seasonQuery(season, { round: e.target.value })}`)}
       >
         {races.map((r) => (
           <option key={r.round} value={r.round}>

@@ -1,7 +1,7 @@
 import "@f1/shared/base.css";
 import "./globals.css";
 
-import { tokensToCssVars } from "@f1/shared";
+import { siteMetadata, tokensToCssVars } from "@f1/shared";
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
@@ -16,11 +16,12 @@ const archivo = Archivo({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "F1 Race Weekend Hub — Podium Predictor",
+// Base URL, title scheme, Open Graph and Twitter data (spec 021); icon and preview image sit next to this file.
+export const metadata: Metadata = siteMetadata("predictor", {
+  title: "Podium-Vorhersage",
   description:
-    "Rennwochenende auf einen Blick: Sessions, Strecke, Wetter und KI-Podiumsvorhersage (XGBoost + Claude/Bedrock) — plus Saison-Performance des Modells.",
-};
+    "Wer steht am Sonntag auf dem Podium? Die Vorhersage eines XGBoost-Modells für jedes Formel-1-Rennen, mit Begründung, dem tatsächlichen Ergebnis daneben und der Trefferquote über die Saison.",
+});
 
 export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
   return (

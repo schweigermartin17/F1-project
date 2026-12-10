@@ -7,6 +7,7 @@ import { Flag } from "../Flag";
 import styles from "../hub.module.css";
 import { Countdown } from "./Countdown";
 import { RoundSelector } from "./RoundSelector";
+import { SeasonSelector } from "./SeasonSelector";
 
 const MONTHS_DE = [
   "Jan.",
@@ -45,6 +46,11 @@ export interface WeekendHeaderProps {
   schedule: ScheduledRace[];
   /** `h2` when something above already carries the page title (season review, spec 013). */
   titleAs?: "h1" | "h2";
+  /** Season on screen and the selectable ones (spec 021). Without them no season control is shown. */
+  season?: number;
+  seasons?: number[];
+  /** The explicit `?season=` the round links keep; null on the default season. */
+  seasonParam?: number | null;
 }
 
 export function WeekendHeader({
@@ -52,6 +58,9 @@ export function WeekendHeader({
   nextSession,
   schedule,
   titleAs: Title = "h1",
+  season,
+  seasons = [],
+  seasonParam = null,
 }: WeekendHeaderProps): ReactNode {
   const where = [race.locality, race.country].filter(Boolean).join(", ");
   // Count down to the next session if known, else to the race start time.
@@ -75,7 +84,10 @@ export function WeekendHeader({
         </div>
       </div>
       <div className={styles.headerRight}>
-        <RoundSelector races={schedule} round={race.round} />
+        <div className={styles.selectors}>
+          {season !== undefined ? <SeasonSelector season={season} seasons={seasons} /> : null}
+          <RoundSelector races={schedule} round={race.round} season={seasonParam} />
+        </div>
         {target ? <Countdown targetIso={target} label={targetLabel} /> : null}
       </div>
     </section>

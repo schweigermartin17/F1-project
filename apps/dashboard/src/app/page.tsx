@@ -1,3 +1,4 @@
+import { pageMetadata, PREDICTOR_URL, seasonQuery } from "@f1/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -10,11 +11,11 @@ import { type PodiumEntry, PodiumStrip } from "../components/explorer/PodiumStri
 import { ResultBoard } from "../components/explorer/ResultBoard";
 import { RaceProgressionPanel } from "../components/progression/RaceProgressionPanel";
 import seasonStyles from "../components/season/season.module.css";
+import { SeasonStatusBlock } from "../components/season/SeasonStatus";
 import {
   Card,
   ConstructorStandingsCard,
   DriverStandingsCard,
-  NextRaceHero,
 } from "../components/season/SeasonWidgets";
 import { SiteHeader } from "../components/SiteHeader";
 import { buildDriverFocus, resolveSelection, SESSION_OPTIONS, sessionLabel } from "../lib/explorer";
@@ -23,7 +24,6 @@ import {
   getDriverStandings,
   getQualifyingResults,
   getRaceResults,
-  getSchedule,
   pickNextRace,
   type QualiRow,
   type RaceResultRow,
@@ -31,12 +31,7 @@ import {
 import { type FastLapRow, getMeetingSessions, getPracticeFastestLaps } from "../lib/openf1";
 import type { PitStopRecord } from "../lib/race-analysis";
 import { getLapChart, getPitStops, type LapChart } from "../lib/race-progression";
-
-export const metadata: Metadata = {
-  title: "F1 Race Intelligence — Saison 2026",
-  description:
-    "Interaktiver F1-Saison-Explorer: jedes Rennen, jede Session (FP/Quali/Race) und Fahrer-Fokus — Ergebnisse, Podium und WM-Stand.",
-};
+import { seasonContext, seasonStatus } from "../lib/season";
 
 // ISR: classifications are static once a session is done — revalidate hourly.
 export const revalidate = 3600;
@@ -50,6 +45,20 @@ function settled<T>(r: PromiseSettledResult<T>, fallback: T): T {
   return r.status === "fulfilled" ? r.value : fallback;
 }
 
+/** The title names the season on screen, so a shared `?season=` link previews as what it opens (spec 021). */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}): Promise<Metadata> {
+  const { season, seasonParam } = await seasonContext(one((await searchParams)["season"]));
+  return pageMetadata({
+    title: `Saison ${season}`,
+    description: `Formel-1-Saison ${season}: jedes Rennen mit Ergebnis, Qualifying und Training, Positionsverlauf und Pace-Vergleich, dazu der WM-Stand.`,
+    path: `/${seasonQuery(seasonParam)}`,
+  });
+}
+
 export default async function HomePage({
   searchParams,
 }: {
@@ -58,12 +67,14 @@ export default async function HomePage({
   const sp = await searchParams;
   const now = new Date();
 
-  const [scheduleR, driversR, constructorsR] = await Promise.allSettled([
-    getSchedule(),
-    getDriverStandings(),
-    getConstructorStandings(),
+  // Which season, and its calendar (spec 021). Everything below names that season explicitly.
+  const ctx = await seasonContext(one(sp["season"]));
+  const { season, schedule } = ctx;
+
+  const [driversR, constructorsR] = await Promise.allSettled([
+    getDriverStandings(season),
+    getConstructorStandings(season),
   ]);
-  const schedule = settled(scheduleR, null);
   const drivers = settled(driversR, null);
   const constructors = settled(constructorsR, null);
 
@@ -72,8 +83,12 @@ export default async function HomePage({
     schedule,
     now,
   );
-  const season = sel.race ? Number(sel.race.date.slice(0, 4)) : now.getUTCFullYear();
   const nextRace = schedule ? pickNextRace(schedule, now) : null;
+  const status = seasonStatus(ctx, now);
+  // A season without a race has no standings; say that instead of "try again later".
+  const standingsNote = ctx.notStarted
+    ? `Die Saison ${season} hat noch nicht begonnen. Den WM-Stand gibt es nach dem ersten Rennen.`
+    : undefined;
 
   // Race results power the podium (race view), the driver-focus card and the
   // default view — fetch them for the selected round regardless of session.
@@ -132,7 +147,7 @@ export default async function HomePage({
                 <b>2</b> Systeme, eine Pipeline
               </li>
               <li>
-                <b>10</b> Lambdas, alles als Code
+                <b>13</b> Lambdas, alles als Code
               </li>
               <li>
                 <b>über 500</b> automatische Tests
@@ -143,10 +158,10 @@ export default async function HomePage({
             </ul>
             <nav className={seasonStyles.entries} aria-label="Bereiche">
               <a href="#saison" className={seasonStyles.entry}>
-                <b>Saison 2026</b>
+                <b>Saison {season}</b>
                 <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
               </a>
-              <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
+              <a href={PREDICTOR_URL} className={seasonStyles.entry}>
                 <b>Podium-Vorhersage</b>
                 <span>Was das Modell vor dem Start erwartet hat und wie oft es richtig lag.</span>
               </a>
@@ -165,9 +180,11 @@ export default async function HomePage({
         </header>
 
         <h2 id="saison" className={seasonStyles.sectionTitle}>
-          Saison 2026
+          Saison {season}
         </h2>
         <ExplorerBar
+          season={season}
+          seasons={ctx.options}
           races={schedule ?? []}
           drivers={drivers ?? []}
           round={sel.round}
@@ -175,7 +192,7 @@ export default async function HomePage({
           driver={sel.driver}
         />
 
-        <NextRaceHero race={nextRace} />
+        <SeasonStatusBlock status={status} />
 
         <DriverFocusCard focus={focus} raceName={sel.race?.name ?? "Rennen"} />
 
@@ -206,8 +223,8 @@ export default async function HomePage({
         ) : null}
 
         <div className={seasonStyles.grid}>
-          <DriverStandingsCard rows={drivers} focusDriver={sel.driver} />
-          <ConstructorStandingsCard rows={constructors} />
+          <DriverStandingsCard rows={drivers} focusDriver={sel.driver} emptyNote={standingsNote} />
+          <ConstructorStandingsCard rows={constructors} emptyNote={standingsNote} />
         </div>
 
         <div>
@@ -219,6 +236,7 @@ export default async function HomePage({
             {schedule ? (
               <CalendarRail
                 races={schedule}
+                season={ctx.seasonParam}
                 selectedRound={sel.round}
                 nextRound={nextRace?.round ?? null}
                 session={sel.session}

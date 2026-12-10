@@ -1,13 +1,16 @@
+import { pageMetadata } from "@f1/shared";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { Dashboard } from "../../components/Dashboard";
 import { getArchivedSessions } from "../../lib/archived-sessions";
 
-export const metadata: Metadata = {
-  title: "Live-Dashboard — F1 Portfolio",
-  description: "Live and replayed F1 telemetry — positions, gaps, tyres, weather.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Live-Dashboard",
+  description:
+    "Positionen, Abstände, Reifen und Wetter einer Formel-1-Session: live während des Rennwochenendes, sonst als Wiedergabe aus dem Archiv.",
+  path: "/live",
+});
 
 // ISR: the list of past sessions only grows on a race weekend (Phase 9, T20).
 export const revalidate = 3600;

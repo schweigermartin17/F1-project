@@ -53,12 +53,34 @@ export interface DriverStanding {
   nationality?: string;
 }
 
-export async function getDriverStandings(): Promise<DriverStanding[] | null> {
+// Deliberately loose: the probe only asks whether a season has any standings at all (spec 021).
+const probeEnvelope = z.object({
+  MRData: z.object({ StandingsTable: z.object({ StandingsLists: z.array(z.unknown()) }) }),
+});
+
+/** One request shape for the standings and for the probe, so the fetch cache answers both. */
+function fetchStandings(season: number): Promise<Response> {
+  return jolpicaFetch(`${BASE}/${season}/driverstandings/?format=json`, {
+    next: { revalidate: REVALIDATE_SECONDS },
+    headers: { Accept: "application/json" },
+  });
+}
+
+/** Whether a season has a classified race: true, false, or null when the source gave no answer. */
+export async function hasSeasonResults(season: number): Promise<boolean | null> {
   try {
-    const res = await jolpicaFetch(`${BASE}/current/driverstandings/?format=json`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-      headers: { Accept: "application/json" },
-    });
+    const res = await fetchStandings(season);
+    if (!res.ok) return null;
+    const parsed = probeEnvelope.safeParse(await res.json());
+    return parsed.success ? parsed.data.MRData.StandingsTable.StandingsLists.length > 0 : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getDriverStandings(season: number): Promise<DriverStanding[] | null> {
+  try {
+    const res = await fetchStandings(season);
     if (!res.ok) return null;
     const json: unknown = await res.json();
     const parsed = driverStandingsEnvelope.safeParse(json);

@@ -22,7 +22,7 @@ const MONTHS_DE = [
   "Dez.",
 ];
 
-function fmtDate(iso: string): string {
+export function fmtDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   return `${d}. ${MONTHS_DE[m - 1] ?? ""} ${y}`;
@@ -50,8 +50,13 @@ export function Card({
   );
 }
 
-function Fallback(): ReactNode {
-  return <p className={styles.fallback}>Daten gerade nicht verfügbar — später erneut laden.</p>;
+/** `note` replaces the generic line where the reason is known, e.g. a season without a race (spec 021). */
+function Fallback({ note }: { note?: string | undefined }): ReactNode {
+  return (
+    <p className={styles.fallback}>
+      {note ?? "Daten gerade nicht verfügbar — später erneut laden."}
+    </p>
+  );
 }
 
 /** A small team-colour marker (shared @f1/shared colour map, Phase 7). */
@@ -70,13 +75,24 @@ function TeamDot({ team }: { team: string }): ReactNode {
   );
 }
 
-export function NextRaceHero({ race }: { race: RaceMeta | null }): ReactNode {
+export function NextRaceHero({
+  race,
+  kicker,
+  children,
+}: {
+  race: RaceMeta | null;
+  /** Defaults to "Nächstes Rennen"; the opener of an announced season says so instead. */
+  kicker?: string | undefined;
+  children?: ReactNode;
+}): ReactNode {
   if (!race) return null;
   const where = [race.locality, race.country].filter(Boolean).join(", ");
   return (
     <div className={styles.hero}>
       <div>
-        <div className={styles.heroKicker}>Nächstes Rennen · Runde {race.round}</div>
+        <div className={styles.heroKicker}>
+          {kicker ?? "Nächstes Rennen"} · Runde {race.round}
+        </div>
         <h2
           className={styles.heroName}
           style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}
@@ -88,6 +104,7 @@ export function NextRaceHero({ race }: { race: RaceMeta | null }): ReactNode {
           {race.circuit}
           {where ? ` · ${where}` : ""} · {fmtDate(race.date)}
         </div>
+        {children}
       </div>
       {race.startsAt ? <Countdown targetIso={race.startsAt} /> : null}
     </div>
@@ -97,14 +114,16 @@ export function NextRaceHero({ race }: { race: RaceMeta | null }): ReactNode {
 export function DriverStandingsCard({
   rows,
   focusDriver,
+  emptyNote,
 }: {
   rows: DriverStanding[] | null;
   focusDriver?: string | null;
+  emptyNote?: string | undefined;
 }): ReactNode {
   return (
     <Card title="Fahrer-Weltrangliste" meta={rows ? `${rows.length} Fahrer` : undefined}>
       {!rows ? (
-        <Fallback />
+        <Fallback note={emptyNote} />
       ) : (
         <table className={styles.table}>
           <thead>
@@ -149,13 +168,15 @@ export function DriverStandingsCard({
 
 export function ConstructorStandingsCard({
   rows,
+  emptyNote,
 }: {
   rows: ConstructorStanding[] | null;
+  emptyNote?: string | undefined;
 }): ReactNode {
   return (
     <Card title="Konstrukteurs-Weltrangliste" meta={rows ? `${rows.length} Teams` : undefined}>
       {!rows ? (
-        <Fallback />
+        <Fallback note={emptyNote} />
       ) : (
         <table className={styles.table}>
           <thead>

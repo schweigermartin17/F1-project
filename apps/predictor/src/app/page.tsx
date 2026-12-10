@@ -1,4 +1,5 @@
-import { isSessionActive, type Session } from "@f1/shared";
+import { isSessionActive, pageMetadata, seasonQuery, type Session } from "@f1/shared";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { TrackHistory } from "../components/history/TrackHistory";
@@ -8,6 +9,7 @@ import { BaselineComparison } from "../components/predictions/BaselineComparison
 import { GridVsPrediction } from "../components/predictions/GridVsPrediction";
 import { PodiumBoard } from "../components/predictions/PodiumBoard";
 import { SeasonReview } from "../components/review/SeasonReview";
+import { SeasonNotice } from "../components/SeasonNotice";
 import { SeasonPerformance } from "../components/SeasonPerformance";
 import { StandingsMini } from "../components/StandingsMini";
 import { CircuitMap } from "../components/track/CircuitMap";
@@ -23,14 +25,11 @@ import { getWeekendSessions } from "../lib/openf1-weekend";
 import { fetchRacePredictions, sortByPodium } from "../lib/predictions-api";
 import { getQualifyingGrid, type GridSlot } from "../lib/quali-api";
 import { getRaceResult } from "../lib/race-result-api";
-import {
-  getSeasonSchedule,
-  raceHasHappened,
-  resolveRound,
-  type ScheduledRace,
-} from "../lib/schedule";
+import { raceHasHappened, resolveRound, type ScheduledRace } from "../lib/schedule";
+import { type SeasonContext, seasonContext, seasonNotice } from "../lib/season";
 import {
   buildSeasonReview,
+  hasReviewData,
   isSeasonOver,
   loadSeasonRounds,
   type SeasonReview as Review,
@@ -48,7 +47,23 @@ export const revalidate = 300;
 const DEMO = !process.env["NEXT_PUBLIC_PREDICTIONS_API_URL"];
 
 interface PageProps {
-  searchParams: Promise<{ round?: string | undefined }>;
+  searchParams: Promise<{ round?: string | undefined; season?: string | undefined }>;
+}
+
+/** The title names what a shared link opens: the pinned race, or the season (spec 021). */
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const { round, season: seasonParam } = await searchParams;
+  const ctx = await seasonContext(seasonParam);
+  const race = round ? resolveRound(round, ctx.schedule ?? [], new Date()) : null;
+  // Only a round that exists is named; a stale `?round=` falls back like the page does.
+  const pinned = race && String(race.round) === round ? race : null;
+  return pageMetadata({
+    title: pinned
+      ? `${pinned.name} ${ctx.season}: Podium-Vorhersage`
+      : `Podium-Vorhersage ${ctx.season}`,
+    description: `Formel-1-Saison ${ctx.season}: die Podium-Vorhersage des Modells für jedes Rennwochenende mit Begründung, daneben das Ergebnis und die Trefferquote über die Saison.`,
+    path: `/${seasonQuery(ctx.seasonParam, { round: pinned?.round })}`,
+  });
 }
 
 /** allSettled helper: a rejected/each-failing source becomes `null`/`[]`. */
@@ -58,8 +73,9 @@ function settled<T>(r: PromiseSettledResult<T>, fallback: T): T {
 
 export default async function PredictorPage({ searchParams }: PageProps): Promise<ReactNode> {
   const now = new Date();
-  const { round } = await searchParams;
-  const data = await liveData(now, round);
+  const { round, season: seasonParam } = await searchParams;
+  const ctx = await seasonContext(seasonParam);
+  const data = await liveData(now, round, ctx);
   if (!data) return <EmptyShell />;
 
   const {
@@ -76,7 +92,9 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
     finalTop3,
     liveSessionKey,
     review,
+    reviewMissing,
   } = data;
+  const notice = seasonNotice(ctx, now);
 
   const nextSession = pickNextSession(sessions, now);
   const sortedPred = predictions ? sortByPodium(predictions.drivers) : [];
@@ -96,13 +114,26 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
         </p>
       ) : null}
 
-      {review ? <SeasonReview review={review} standings={standings} /> : null}
+      <SeasonNotice notice={notice} />
+
+      {review ? (
+        <SeasonReview review={review} standings={standings} seasonParam={ctx.seasonParam} />
+      ) : null}
+      {reviewMissing ? (
+        <p className={hub.seasonNotice}>
+          Für die Saison {ctx.season} ist kein Rückblick gespeichert: Es liegen weder Ergebnisse im
+          Archiv noch Auswertungen des Modells vor. Die einzelnen Rennwochenenden stehen unten.
+        </p>
+      ) : null}
 
       <WeekendHeader
         race={race}
         nextSession={nextSession}
         schedule={schedule}
         titleAs={review ? "h2" : "h1"}
+        season={ctx.season}
+        seasons={ctx.options}
+        seasonParam={ctx.seasonParam}
       />
 
       <div className={hub.grid}>
@@ -129,7 +160,14 @@ export default async function PredictorPage({ searchParams }: PageProps): Promis
         <SessionTimeline sessions={sessions} race={race} now={now} />
         <WeatherPanel forecast={forecast} />
 
-        <StandingsMini rows={standings} />
+        <StandingsMini
+          rows={standings}
+          emptyNote={
+            ctx.notStarted
+              ? `Die Saison ${ctx.season} hat noch nicht begonnen. Den WM-Stand gibt es nach dem ersten Rennen.`
+              : undefined
+          }
+        />
 
         <TrackHistory winners={winners} />
       </div>
@@ -155,20 +193,27 @@ interface HubData {
   liveSessionKey: number | null;
   /** Set once the season is over and no round is pinned (spec 013). */
   review: Review | null;
+  /** The season is over, but nothing is known about it: said in a sentence instead of an empty table. */
+  reviewMissing: boolean;
 }
 
 /**
- * Resolves the selected round (`?round=N`, default next-or-last, T9) and
+ * Resolves the selected round (`?round=N`, default next-or-last, T9) inside
+ * the season `ctx` names (spec 021: every request below carries that season) and
  * fetches every panel's data. Per T12, only `predictions`/`seasonEvaluations`/
  * `finalTop3` fall back to demo fixtures when no Read-API is configured —
  * everything else (schedule, weather, circuit, standings, history) needs no
  * env var and always hits the free live APIs, demo mode or not (plan §2.3).
  */
-async function liveData(now: Date, roundParam: string | undefined): Promise<HubData | null> {
-  const schedule = (await getSeasonSchedule()) ?? [];
+async function liveData(
+  now: Date,
+  roundParam: string | undefined,
+  ctx: SeasonContext,
+): Promise<HubData | null> {
+  const schedule = ctx.schedule ?? [];
   const race = schedule.length > 0 ? resolveRound(roundParam, schedule, now) : null;
   if (!race) return null;
-  const season = Number(race.date.slice(0, 4));
+  const { season } = ctx;
   // T11: only bother asking Jolpica for a result once the race can have one.
   const raceHappened = raceHasHappened(race.date, now);
 
@@ -183,7 +228,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
         ...(race.locality ? { locality: race.locality } : {}),
       }),
       race.circuitId ? getTrackWinners(race.circuitId) : Promise.resolve(null),
-      getDriverStandings(),
+      getDriverStandings(season),
       getQualifyingGrid(season, race.round),
       DEMO ? Promise.resolve(DEMO_PREDICTIONS) : fetchRacePredictions(race.date, race.round),
       DEMO ? Promise.resolve(DEMO_SEASON_EVALUATIONS) : fetchSeasonEvaluations(season),
@@ -206,7 +251,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
   // Live only while an actual Race session is open (Constitution IV).
   const liveRace = sessions.find((s) => s.session_type === "Race" && isSessionActive(s, now));
 
-  const review =
+  const built =
     roundParam === undefined && isSeasonOver(schedule, now)
       ? buildSeasonReview(
           season,
@@ -216,6 +261,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
           DEMO ? null : seasonEvaluations,
         )
       : null;
+  const review = built && hasReviewData(built) ? built : null;
 
   return {
     race,
@@ -231,6 +277,7 @@ async function liveData(now: Date, roundParam: string | undefined): Promise<HubD
     finalTop3,
     liveSessionKey: liveRace?.session_key ?? null,
     review,
+    reviewMissing: built !== null && review === null,
   };
 }
 

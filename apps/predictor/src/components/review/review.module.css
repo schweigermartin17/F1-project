@@ -7,8 +7,10 @@
   padding-top: var(--space-lg);
 }
 
+/* "Saisonrückblick" is one long word: at 2.5rem it was wider than a 390 px screen (spec 017, AC 4). */
 .title {
-  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-size: clamp(2rem, 8vw, 5rem);
+  hyphens: auto;
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 0.95;

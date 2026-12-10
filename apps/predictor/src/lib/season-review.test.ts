@@ -5,6 +5,7 @@ import type { ScheduledRace } from "./schedule";
 import {
   buildSeasonReview,
   formatRounds,
+  hasReviewData,
   isSeasonOver,
   loadSeasonRounds,
   type RoundData,
@@ -140,6 +141,15 @@ describe("loadSeasonRounds", () => {
 
   it("returns nothing for a season that is not stored", () => {
     expect(loadSeasonRounds(2019, schedule)).toEqual([]);
+  });
+});
+
+describe("hasReviewData", () => {
+  it("is true with at least one podium, false for a season nothing is known about", () => {
+    expect(hasReviewData(buildSeasonReview(2026, schedule, rounds, null))).toBe(true);
+    expect(hasReviewData(buildSeasonReview(2019, schedule, [], null))).toBe(false);
+    // The evaluations carry podiums too.
+    expect(hasReviewData(buildSeasonReview(2026, schedule, [], evaluations))).toBe(true);
   });
 });
 

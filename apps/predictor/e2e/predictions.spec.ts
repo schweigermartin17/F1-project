@@ -9,8 +9,9 @@ import { expect, test } from "@playwright/test";
 test("renders the weekend hub panels and the podium flow", async ({ page }) => {
   await page.goto("/");
 
-  // AC-1: weekend header with the race name (demo → Canada).
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // One page title: the race name, or the season review once the season is over (spec 013).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page).toHaveTitle(/Podium-Vorhersage \d{4} · F1 Race Intelligence/);
 
   // The hub panels are present (AC-2/3/4/5/7/9).
   await expect(page.getByRole("heading", { name: "Strecke" })).toBeVisible();
@@ -33,4 +34,17 @@ test("renders the weekend hub panels and the podium flow", async ({ page }) => {
   const top = probs.first().locator("xpath=ancestor::button");
   await expect(top).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText(/Souveräne Pole-Position/)).toBeVisible();
+});
+
+test("a season that cannot be selected falls back, an unknown address gets a way back", async ({
+  page,
+}) => {
+  await page.goto("/?season=1899&round=1");
+  await expect(page.getByRole("heading", { name: "Podiums-Vorhersage" })).toBeVisible();
+
+  const response = await page.goto("/gibt-es-nicht");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
+  await page.getByRole("link", { name: "Zur Vorhersage" }).click();
+  await expect(page.getByRole("heading", { name: "Podiums-Vorhersage" })).toBeVisible();
 });

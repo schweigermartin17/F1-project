@@ -11,7 +11,11 @@ test("season explorer: selectors drive the URL", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("F1 Race Intelligence");
 
-  // The sticky selector bar with all three controls.
+  // The section names the season it shows (spec 021), whichever that is today.
+  await expect(page.getByRole("heading", { level: 2, name: /^Saison \d{4}$/ })).toBeVisible();
+
+  // The sticky selector bar with its controls.
+  await expect(page.getByLabel("Saison wählen")).toBeVisible();
   await expect(page.getByLabel("Rennen wählen")).toBeVisible();
   await expect(page.getByLabel("Fahrer fokussieren")).toBeVisible();
   await expect(page.getByRole("button", { name: "Qualifying" })).toBeVisible();
@@ -29,4 +33,20 @@ test("season explorer: selectors drive the URL", async ({ page }) => {
     await focus.selectOption({ index: 1 });
     await expect(page).toHaveURL(/driver=/);
   }
+});
+
+test("season explorer: the season is part of the link", async ({ page }) => {
+  await page.goto("/");
+
+  // Picking another season writes ?season= and the page follows.
+  const season = page.getByLabel("Saison wählen");
+  const older = await season.locator("option").nth(1).getAttribute("value");
+  await season.selectOption({ index: 1 });
+  await expect(page).toHaveURL(new RegExp(`season=${older}`));
+  await expect(page.getByRole("heading", { level: 2, name: `Saison ${older}` })).toBeVisible();
+  await expect(page).toHaveTitle(new RegExp(`Saison ${older}`));
+
+  // A season that cannot be selected falls back to the default instead of failing.
+  await page.goto("/?season=1899");
+  await expect(page.getByRole("heading", { level: 2, name: /^Saison \d{4}$/ })).toBeVisible();
 });
