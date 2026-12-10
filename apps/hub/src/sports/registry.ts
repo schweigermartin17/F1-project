@@ -1,5 +1,7 @@
 import { loadF1Summary } from "./f1/summary";
+import { loadFootballSummary } from "./football/summary";
 import { loadFussballSummary } from "./fussball/summary";
+import { loadSkispringenSummary } from "./skispringen/summary";
 import type { Sport } from "./types";
 
 /**
@@ -23,14 +25,16 @@ export const SPORTS: readonly Sport[] = [
   },
   {
     slug: "football",
-    name: "American Football",
-    tagline: "NFL: Spielplan, Ergebnisse und Tabellen",
-    status: "planned",
+    name: "Football",
+    tagline: "NFL: Spiele der Woche, Tabellen und Playoff-Plätze",
+    status: "live",
+    loadSummary: loadFootballSummary,
   },
   {
-    slug: "wintersport",
-    name: "Wintersport",
-    tagline: "Die Weltcups im Schnee und auf dem Eis",
-    status: "planned",
+    slug: "skispringen",
+    name: "Skispringen",
+    tagline: "Weltcup der Männer und Frauen: Kalender, Sieger, Wertungen",
+    status: "live",
+    loadSummary: loadSkispringenSummary,
   },
 ];

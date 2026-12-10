@@ -25,6 +25,7 @@ from urllib.request import Request, urlopen
 SITES = {
     "Vorhersage-Seite": "https://f1-predictor-rho.vercel.app/",
     "Saison-Seite": "https://f1-project-zeta.vercel.app/",
+    "Sporthub": "https://sport.schweiger.business/",
 }
 CALENDAR_URL = "https://api.jolpi.ca/ergast/f1/{year}.json"
 #: A race is checked from the day after it until this many days later.
