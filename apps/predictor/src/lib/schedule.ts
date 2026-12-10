@@ -58,9 +58,10 @@ export interface ScheduledRace {
   lon?: number;
 }
 
-export async function getSeasonSchedule(): Promise<ScheduledRace[] | null> {
+/** The schedule of `season`, or of the season Jolpica calls current when none is given. */
+export async function getSeasonSchedule(season?: number): Promise<ScheduledRace[] | null> {
   try {
-    const res = await jolpicaFetch(`${BASE}/current/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/${season ?? "current"}/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

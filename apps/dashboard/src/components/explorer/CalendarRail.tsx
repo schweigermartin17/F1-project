@@ -21,12 +21,15 @@ export function CalendarRail({
   nextRound,
   session,
   driver,
+  season = null,
 }: {
   races: RaceMeta[];
   selectedRound: number;
   nextRound: number | null;
   session: SessionKey;
   driver: string | null;
+  /** Season value links must carry, null for the default season (spec 020). */
+  season?: string | null;
 }): ReactNode {
   return (
     <div className={styles.rail}>
@@ -34,6 +37,7 @@ export function CalendarRail({
         const params = new URLSearchParams({ round: String(r.round) });
         if (session !== "race") params.set("session", session);
         if (driver) params.set("driver", driver);
+        if (season) params.set("season", season);
         const isSelected = r.round === selectedRound;
         const isPast = nextRound !== null && r.round < nextRound;
         return (

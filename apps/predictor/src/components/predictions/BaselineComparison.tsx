@@ -57,9 +57,8 @@ export function BaselineComparison({
       </div>
 
       <p className={styles.baselineNote}>
-        Die Baseline tippt schlicht die ersten drei der Qualifikation. Über die Runden 8–11 der
-        Saison 2026 lagen beide bei 7 von 12 — bei vier Rennen ist das keine belastbare Aussage,
-        sondern der ehrliche Zwischenstand.
+        Die Startaufstellung tippt schlicht die ersten drei der Qualifikation. Ein einzelnes Rennen
+        sagt wenig; den Vergleich über die ganze Saison zeigt der Saisonrückblick.
       </p>
     </section>
   );

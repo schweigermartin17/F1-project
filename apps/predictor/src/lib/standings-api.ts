@@ -53,9 +53,10 @@ export interface DriverStanding {
   nationality?: string;
 }
 
-export async function getDriverStandings(): Promise<DriverStanding[] | null> {
+/** Driver standings of `season`, or of the current season when none is given. */
+export async function getDriverStandings(season?: number): Promise<DriverStanding[] | null> {
   try {
-    const res = await jolpicaFetch(`${BASE}/current/driverstandings/?format=json`, {
+    const res = await jolpicaFetch(`${BASE}/${season ?? "current"}/driverstandings/?format=json`, {
       next: { revalidate: REVALIDATE_SECONDS },
       headers: { Accept: "application/json" },
     });

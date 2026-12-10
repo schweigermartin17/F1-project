@@ -358,3 +358,14 @@
 .card {
   overflow-x: auto;
 }
+
+/* ── Season notice (spec 020) ──────────────────────────────────────────── */
+
+.seasonNotice {
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface);
+  box-shadow: inset 4px 0 0 var(--border-strong);
+  font-size: 0.9375rem;
+  max-width: none;
+}

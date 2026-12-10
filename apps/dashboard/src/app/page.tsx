@@ -1,3 +1,4 @@
+import { chooseSeason, seasonParam } from "@f1/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -10,6 +11,7 @@ import { type PodiumEntry, PodiumStrip } from "../components/explorer/PodiumStri
 import { ResultBoard } from "../components/explorer/ResultBoard";
 import { RaceProgressionPanel } from "../components/progression/RaceProgressionPanel";
 import seasonStyles from "../components/season/season.module.css";
+import { SeasonNotice } from "../components/season/SeasonNotice";
 import {
   Card,
   ConstructorStandingsCard,
@@ -33,7 +35,7 @@ import type { PitStopRecord } from "../lib/race-analysis";
 import { getLapChart, getPitStops, type LapChart } from "../lib/race-progression";
 
 export const metadata: Metadata = {
-  title: "F1 Race Intelligence — Saison 2026",
+  title: "F1 Race Intelligence",
   description:
     "Interaktiver F1-Saison-Explorer: jedes Rennen, jede Session (FP/Quali/Race) und Fahrer-Fokus — Ergebnisse, Podium und WM-Stand.",
 };
@@ -58,10 +60,14 @@ export default async function HomePage({
   const sp = await searchParams;
   const now = new Date();
 
+  // Which season to show (spec 020): the current one, or the finished one during the winter.
+  const current = await getSchedule().catch(() => null);
+  const choice = chooseSeason(one(sp["season"]), current ?? [], now);
+  const shown = choice?.season;
   const [scheduleR, driversR, constructorsR] = await Promise.allSettled([
-    getSchedule(),
-    getDriverStandings(),
-    getConstructorStandings(),
+    choice && shown !== choice.currentSeason ? getSchedule(shown) : Promise.resolve(current),
+    getDriverStandings(shown),
+    getConstructorStandings(shown),
   ]);
   const schedule = settled(scheduleR, null);
   const drivers = settled(driversR, null);
@@ -72,7 +78,8 @@ export default async function HomePage({
     schedule,
     now,
   );
-  const season = sel.race ? Number(sel.race.date.slice(0, 4)) : now.getUTCFullYear();
+  const season = shown ?? (sel.race ? Number(sel.race.date.slice(0, 4)) : now.getUTCFullYear());
+  const seasonLink = choice ? seasonParam(choice) : null;
   const nextRace = schedule ? pickNextRace(schedule, now) : null;
 
   // Race results power the podium (race view), the driver-focus card and the
@@ -143,7 +150,7 @@ export default async function HomePage({
             </ul>
             <nav className={seasonStyles.entries} aria-label="Bereiche">
               <a href="#saison" className={seasonStyles.entry}>
-                <b>Saison 2026</b>
+                <b>Saison {season}</b>
                 <span>Jedes Rennen mit Ergebnis, Positionsverlauf und Pace-Vergleich.</span>
               </a>
               <a href="https://f1-predictor-rho.vercel.app" className={seasonStyles.entry}>
@@ -165,7 +172,7 @@ export default async function HomePage({
         </header>
 
         <h2 id="saison" className={seasonStyles.sectionTitle}>
-          Saison 2026
+          Saison {season}
         </h2>
         <ExplorerBar
           races={schedule ?? []}
@@ -174,6 +181,8 @@ export default async function HomePage({
           session={sel.session}
           driver={sel.driver}
         />
+
+        {choice ? <SeasonNotice choice={choice} /> : null}
 
         <NextRaceHero race={nextRace} />
 
@@ -223,6 +232,7 @@ export default async function HomePage({
                 nextRound={nextRace?.round ?? null}
                 session={sel.session}
                 driver={sel.driver}
+                season={seasonLink}
               />
             ) : (
               <p className={explorer.empty}>Kalender nicht verfügbar.</p>

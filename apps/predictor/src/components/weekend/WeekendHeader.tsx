@@ -45,6 +45,8 @@ export interface WeekendHeaderProps {
   schedule: ScheduledRace[];
   /** `h2` when something above already carries the page title (season review, spec 013). */
   titleAs?: "h1" | "h2";
+  /** Season value links must carry, null for the default season (spec 020). */
+  season?: string | null;
 }
 
 export function WeekendHeader({
@@ -52,6 +54,7 @@ export function WeekendHeader({
   nextSession,
   schedule,
   titleAs: Title = "h1",
+  season = null,
 }: WeekendHeaderProps): ReactNode {
   const where = [race.locality, race.country].filter(Boolean).join(", ");
   // Count down to the next session if known, else to the race start time.
@@ -75,7 +78,7 @@ export function WeekendHeader({
         </div>
       </div>
       <div className={styles.headerRight}>
-        <RoundSelector races={schedule} round={race.round} />
+        <RoundSelector races={schedule} round={race.round} season={season} />
         {target ? <Countdown targetIso={target} label={targetLabel} /> : null}
       </div>
     </section>

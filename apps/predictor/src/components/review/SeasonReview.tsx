@@ -8,6 +8,8 @@ import styles from "./review.module.css";
 export interface SeasonReviewProps {
   review: Review;
   standings: DriverStanding[] | null;
+  /** Season value race links must carry, null for the default season (spec 020). */
+  season?: string | null;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface SeasonReviewProps {
  * model against the grid baseline. Counts are shown as "hits of places" rather than percentages, because the
  * model was only evaluated in a handful of races and a percentage would suggest more than that.
  */
-export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNode {
+export function SeasonReview({ review, standings, season = null }: SeasonReviewProps): ReactNode {
   const champion = standings?.[0] ?? null;
   const second = standings?.[1] ?? null;
   const gap = champion && second ? Number(champion.points) - Number(second.points) : null;
@@ -128,7 +130,9 @@ export function SeasonReview({ review, standings }: SeasonReviewProps): ReactNod
               <tr key={r.round}>
                 <td className="tnum">{r.round}</td>
                 <th scope="row">
-                  <a href={`?round=${r.round}`}>{r.name.replace(" Grand Prix", "")}</a>
+                  <a href={`?${season ? `season=${season}&` : ""}round=${r.round}`}>
+                    {r.name.replace(" Grand Prix", "")}
+                  </a>
                 </th>
                 <td className={styles.codes}>
                   {r.podium.length > 0 ? r.podium.join(" ") : "kein Ergebnis"}
