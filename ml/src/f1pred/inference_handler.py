@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from f1pred.bedrock_prompt import SYSTEM_PROMPT, build_explanation_prompt
 from f1pred.inference import Prediction, predict_podium
+from f1pred.normalize import normalize_podium_probabilities
 
 
 class InferenceEvent(BaseModel):
@@ -35,6 +36,9 @@ class InferenceEvent(BaseModel):
     race_date: str  # ISO date, e.g. "2026-06-07"
     round: int = Field(ge=1)
     model_version: str  # SemVer of the artifact under models/<version>/
+    #: Write the explanations again even where one is cached (a manual re-run after the prompt
+    #: input changed). The scheduled trigger never sets it.
+    refresh_explanations: bool = False
 
 
 @dataclass(frozen=True)
@@ -126,20 +130,22 @@ def handle_inference(event: dict[str, Any], deps: InferenceDeps) -> InferenceSum
     predicted_at = deps.now().isoformat()
     written = calls = hits = errors = 0
 
-    for pred in predictions:
+    # The site shows the probabilities normalised to three podium places; the explanation has to
+    # name the same figure, not the raw model output (spec 018).
+    shown = normalize_podium_probabilities([p.podium_probability for p in predictions])
+
+    for pred, shown_probability in zip(predictions, shown, strict=True):
         deps.put_prediction(
             PredictionRecord(ev.race_date, ev.round, ev.model_version, predicted_at, pred)
         )
         written += 1
 
         key = ExplanationKey(ev.race_date, ev.round, pred.driver_number, ev.model_version)
-        if deps.get_cached_explanation(key) is not None:
+        if not ev.refresh_explanations and deps.get_cached_explanation(key) is not None:
             hits += 1
             continue  # AC-3: a cached explanation costs zero Bedrock calls.
 
-        user_prompt = build_explanation_prompt(
-            pred.driver_code, pred.podium_probability, pred.shap_top
-        )
+        user_prompt = build_explanation_prompt(pred.driver_code, shown_probability, pred.shap_top)
         try:
             text = deps.invoke_bedrock(SYSTEM_PROMPT, user_prompt)
         except Exception as exc:  # noqa: BLE001 — Bedrock must never block a prediction
