@@ -279,3 +279,51 @@ def test_canonical_constructor_maps_ergast_names_to_the_history_names() -> None:
     # Names that already match, and names nobody mapped, pass through.
     assert canonical_constructor("Red Bull Racing", 2026) == "Red Bull Racing"
     assert canonical_constructor("Haas F1 Team", 2026) == "Haas F1 Team"
+
+
+def test_fill_quali_times_takes_missing_lap_times_from_openf1(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from f1pred import data, openf1
+
+    qres = pd.DataFrame(
+        {
+            "DriverNumber": ["63", "11"],
+            "Abbreviation": ["RUS", "PER"],
+            "Q1": pd.to_timedelta([None, None]),
+            "Q2": pd.to_timedelta([None, None]),
+            "Q3": pd.to_timedelta([None, None]),
+        }
+    )
+    monkeypatch.setattr(
+        openf1,
+        "qualifying_times",
+        lambda _date: {63: (82.557, 82.079, 81.695), 11: (85.799, None, None)},
+    )
+    data.fill_quali_times(qres, "2026-11-29")
+
+    assert qres["Q3"].iloc[0].total_seconds() == pytest.approx(81.695)
+    assert pd.isna(qres["Q2"].iloc[1])
+    assert data._quali_segment_reached(qres, "RUS") == 3
+    assert data._quali_segment_reached(qres, "PER") == 1
+
+
+def test_fill_quali_times_leaves_a_frame_with_times_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    from f1pred import data, openf1
+
+    qres = pd.DataFrame(
+        {
+            "DriverNumber": ["63"],
+            "Q1": pd.to_timedelta([83.0], unit="s"),
+            "Q2": pd.to_timedelta([None]),
+            "Q3": pd.to_timedelta([None]),
+        }
+    )
+
+    def must_not_be_called(_date: str) -> dict[int, tuple[float, float, float]]:
+        raise AssertionError("OpenF1 was asked although lap times exist")
+
+    monkeypatch.setattr(openf1, "qualifying_times", must_not_be_called)
+    data.fill_quali_times(qres, "2026-11-29")
+    data.fill_quali_times(None, "2026-11-29")
+    assert qres["Q1"].iloc[0].total_seconds() == pytest.approx(83.0)

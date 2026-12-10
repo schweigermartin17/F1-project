@@ -333,6 +333,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
         _quali_teammate_gap,
         _to_int,
         canonical_constructor,
+        fill_quali_times,
         loaded,
     )
 
@@ -351,6 +352,7 @@ def fastf1_load_quali(race_date: str, round_number: int) -> pd.DataFrame | None:
     if qres is None or len(qres) == 0:
         return None
 
+    fill_quali_times(qres, race_date)
     pole_time = qres["Q3"].dropna().min() if "Q3" in qres else None
     is_wet = quali_was_wet(quali, race_date)
     circuit = str(quali.event["EventName"])

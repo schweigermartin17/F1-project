@@ -94,6 +94,31 @@ def session_was_wet(
     return any(bool(w.get("rainfall")) for w in weather if isinstance(w, dict))
 
 
+def qualifying_times(
+    race_date: str, fetch: FetchJson = fetch_json
+) -> dict[int, tuple[float | None, float | None, float | None]]:
+    """Q1/Q2/Q3 lap times in seconds per driver number, from the weekend's qualifying result.
+    Empty when OpenF1 has no such session or result (spec 018: Jolpica sometimes has the
+    classification but no lap times, as for round 22 of 2026)."""
+    sessions = fetch(f"{OPENF1_BASE}/sessions?session_name=Qualifying&{_weekend_query(race_date)}")
+    if not isinstance(sessions, list) or not sessions:
+        return {}
+    session_key = sessions[-1].get("session_key")
+    if session_key is None:
+        return {}
+    result = fetch(f"{OPENF1_BASE}/session_result?session_key={session_key}")
+    times: dict[int, tuple[float | None, float | None, float | None]] = {}
+    for row in result if isinstance(result, list) else []:
+        durations = row.get("duration") if isinstance(row, dict) else None
+        number = row.get("driver_number") if isinstance(row, dict) else None
+        if number is None or not isinstance(durations, list):
+            continue
+        padded = [float(d) if d is not None else None for d in durations[:3]]
+        padded += [None] * (3 - len(padded))
+        times[int(number)] = (padded[0], padded[1], padded[2])
+    return times
+
+
 def _is_accurate(lap: dict[str, Any], is_in_lap: bool) -> bool:
     """A clean timed lap: lap and sector times present and consistent, not a pit-out lap and
     not the in-lap. Mirrors FastF1's `IsAccurate` closely (plan.md has the measured agreement)."""
