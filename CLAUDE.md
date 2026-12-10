@@ -63,6 +63,7 @@ CI (`.github/workflows/ci.yml`) runs: eslint, prettier check, typecheck, vitest,
 pnpm workspaces: `apps/*`, `infra`, `packages/*`. The `ml/` dir is **not** in the pnpm workspace — it's a separate Python toolchain (uv/pip) added in Phase 3.
 
 - `packages/shared` (`@f1/shared`) — **single source of truth** for cross-cutting types. Zod schemas, S3 path builders, DDB key helpers. Both apps and infra import from here. Per Constitution III, no duplicated schema/path/key logic anywhere else.
+- `packages/ui` (`@f1/ui`) — animated React client components shared by both apps (spec 021), built on `motion`. Elements that start hidden carry `data-motion`; the layouts' `<noscript>` rule reveals them without scripts.
 - `infra` (`@f1/infra`) — AWS CDK v2 (TypeScript, ESM). Four stacks; Lambda sources live in `infra/lambda/<name>/`.
 - `apps/dashboard` (Phase 2), `apps/predictor` (Phase 4) — Next.js frontends, both deployed on Vercel (one Vercel project each, root = the app dir).
 - `ml` — Python ML workspace + OpenF1 fixtures in `ml/fixtures/openf1/<session_key>/`.

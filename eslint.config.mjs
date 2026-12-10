@@ -59,7 +59,7 @@ export default tseslint.config(
 
   // React rules only for app workspaces
   {
-    files: ["apps/**/*.{ts,tsx,jsx}"],
+    files: ["apps/**/*.{ts,tsx,jsx}", "packages/ui/**/*.{ts,tsx}"],
     plugins: {
       react,
       "react-hooks": reactHooks,

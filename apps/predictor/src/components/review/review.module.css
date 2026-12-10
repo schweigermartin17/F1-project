@@ -247,3 +247,7 @@
 .missing {
   color: var(--muted);
 }
+
+.lights {
+  margin-bottom: var(--space-md);
+}

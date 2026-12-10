@@ -1,4 +1,5 @@
 import type { Session } from "@f1/shared";
+import { StartLights } from "@f1/ui";
 import type { ReactNode } from "react";
 
 import { countryToCode } from "../../lib/flags";
@@ -66,6 +67,7 @@ export function WeekendHeader({
   return (
     <section className={`card ${styles.header}`}>
       <div className={styles.headerLeft}>
+        {Title === "h1" ? <StartLights className={styles.lights} /> : null}
         <span className={styles.kicker}>
           Runde {race.round} von {schedule.length || "?"}
         </span>

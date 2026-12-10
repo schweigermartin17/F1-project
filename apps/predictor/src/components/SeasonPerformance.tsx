@@ -1,6 +1,7 @@
 "use client";
 
 import type { RaceEvaluation, SeasonEvaluationResponse } from "@f1/shared";
+import { SegmentedControl } from "@f1/ui";
 import { type ReactNode, useState } from "react";
 
 import styles from "./season.module.css";
@@ -73,17 +74,16 @@ export function SeasonPerformance({ response }: SeasonPerformanceProps): ReactNo
           <p className={styles.sub}>Trefferquote und Brier-Score des Modells, Rennen für Rennen.</p>
         </div>
         {races.length > 0 ? (
-          <div className={styles.toggle} role="group" aria-label="Metrik wählen">
-            <ToggleBtn active={metric === "both"} onClick={() => setMetric("both")}>
-              Beide
-            </ToggleBtn>
-            <ToggleBtn active={metric === "hit"} onClick={() => setMetric("hit")}>
-              Trefferquote
-            </ToggleBtn>
-            <ToggleBtn active={metric === "brier"} onClick={() => setMetric("brier")}>
-              Brier
-            </ToggleBtn>
-          </div>
+          <SegmentedControl
+            label="Metrik wählen"
+            value={metric}
+            onChange={setMetric}
+            options={[
+              { value: "both", label: "Beide" },
+              { value: "hit", label: "Trefferquote" },
+              { value: "brier", label: "Brier" },
+            ]}
+          />
         ) : null}
       </header>
 
@@ -96,26 +96,6 @@ export function SeasonPerformance({ response }: SeasonPerformanceProps): ReactNo
         <SeasonChart races={races} metric={metric} />
       )}
     </section>
-  );
-}
-
-function ToggleBtn({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: ReactNode;
-  onClick: () => void;
-}): ReactNode {
-  return (
-    <button
-      type="button"
-      className={`${styles.toggleBtn} ${active ? styles.toggleActive : ""}`}
-      onClick={onClick}
-    >
-      {children}
-    </button>
   );
 }
 

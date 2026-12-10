@@ -425,3 +425,17 @@
     margin-left: 3rem;
   }
 }
+
+/* ── Replay: the clip sweeps from the first lap to the last ────────────── */
+
+.replayClip {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: replaySweep 4.5s linear both;
+}
+
+@keyframes replaySweep {
+  from {
+    transform: scaleX(0);
+  }
+}

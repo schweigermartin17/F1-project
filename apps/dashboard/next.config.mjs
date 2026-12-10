@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // @f1/shared ships TypeScript source (no build step), so Next must transpile it.
-  transpilePackages: ["@f1/shared"],
+  transpilePackages: ["@f1/shared", "@f1/ui"],
   // @f1/shared uses NodeNext-style ".js" extensions in its TS source. The
   // webpack builder needs to rewrite those to the real ".ts" files (esbuild /
   // vite, used by infra + vitest, already do this). Hence the webpack builder.

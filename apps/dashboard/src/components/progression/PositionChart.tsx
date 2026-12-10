@@ -4,7 +4,16 @@ import { teamColor } from "@f1/shared";
 import { Group } from "@visx/group";
 import { scaleLinear } from "@visx/scale";
 import { LinePath } from "@visx/shape";
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useMemo, useState } from "react";
+import { useInView } from "motion/react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   defaultActiveDrivers,
@@ -66,6 +75,17 @@ export function PositionChart({
     () => new Set(defaultActiveDrivers(drivers, focusCode)),
   );
   const [hoverLap, setHoverLap] = useState<number | null>(null);
+
+  // Replay (spec 021): the lines are revealed lap by lap through a clip that sweeps to the right.
+  // It starts when the chart scrolls into view and again from the button. Without scripts the
+  // clip never gets its animation class, so the chart is simply complete.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(wrapRef, { once: true, amount: 0.35 });
+  const [replay, setReplay] = useState(0);
+  const clipId = useId();
+  useEffect(() => {
+    if (inView) setReplay((n) => (n === 0 ? 1 : n));
+  }, [inView]);
 
   const focusId = useMemo(
     () => drivers.find((d) => d.code === focusCode)?.driverId ?? null,
@@ -155,7 +175,7 @@ export function PositionChart({
   const tooltipLeft = hoverLap === null ? 0 : ((M.left + x(hoverLap)) / W) * 100;
 
   return (
-    <div className={styles.chartWrap}>
+    <div className={styles.chartWrap} ref={wrapRef}>
       <svg
         className={styles.chart}
         viewBox={`0 0 ${W} ${H}`}
@@ -183,72 +203,84 @@ export function PositionChart({
             Runde
           </text>
 
-          {ordered.map((s) => {
-            const driver = meta.get(s.driverId);
-            const on = active.has(s.driverId);
-            const isFocus = s.driverId === focusId;
-            const colour = teamColor(driver?.constructor).primary;
-            return (
-              <LinePath
-                key={s.driverId}
-                data={s.points}
-                x={(p) => x(p.lap)}
-                y={(p) => y(p.position)}
-                className={(on ? styles.line : styles.lineMuted) ?? ""}
-                {...(on ? { stroke: colour, strokeWidth: isFocus ? 3.2 : 2 } : {})}
-              />
-            );
-          })}
-
-          {ordered
-            .filter((s) => active.has(s.driverId))
-            .map((s) => {
-              const colour = teamColor(meta.get(s.driverId)?.constructor).primary;
-              return (
-                <Group key={`pits-${s.driverId}`}>
-                  {(pitsByDriver.get(s.driverId) ?? []).map((stop) => {
-                    const pos = positionAt.get(s.driverId)?.get(stop.lap);
-                    if (pos === undefined) return null;
-                    const cx = x(stop.lap);
-                    const cy = y(pos);
-                    return (
-                      <rect
-                        key={stop.stop}
-                        className={styles.pitMarker}
-                        x={cx - 3.4}
-                        y={cy - 3.4}
-                        width={6.8}
-                        height={6.8}
-                        fill={colour}
-                        transform={`rotate(45 ${cx} ${cy})`}
-                      >
-                        <title>{`Boxenstopp · Runde ${stop.lap} · ${stop.duration}s`}</title>
-                      </rect>
-                    );
-                  })}
-                </Group>
-              );
-            })}
-
-          {ordered
-            .filter((s) => active.has(s.driverId))
-            .map((s) => {
+          <clipPath id={clipId}>
+            <rect
+              key={replay}
+              className={replay > 0 ? styles.replayClip : undefined}
+              x={-4}
+              y={-12}
+              width={INNER_W + 80}
+              height={INNER_H + 24}
+            />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            {ordered.map((s) => {
               const driver = meta.get(s.driverId);
-              const last = s.points[s.points.length - 1];
-              if (!driver || !last) return null;
+              const on = active.has(s.driverId);
+              const isFocus = s.driverId === focusId;
+              const colour = teamColor(driver?.constructor).primary;
               return (
-                <text
-                  key={`label-${s.driverId}`}
-                  className={styles.endLabel}
-                  x={x(last.lap) + 7}
-                  y={y(last.position)}
-                  dy="0.32em"
-                  fill={teamColor(driver.constructor).primary}
-                >
-                  {driver.code}
-                </text>
+                <LinePath
+                  key={s.driverId}
+                  data={s.points}
+                  x={(p) => x(p.lap)}
+                  y={(p) => y(p.position)}
+                  className={(on ? styles.line : styles.lineMuted) ?? ""}
+                  {...(on ? { stroke: colour, strokeWidth: isFocus ? 3.2 : 2 } : {})}
+                />
               );
             })}
+
+            {ordered
+              .filter((s) => active.has(s.driverId))
+              .map((s) => {
+                const colour = teamColor(meta.get(s.driverId)?.constructor).primary;
+                return (
+                  <Group key={`pits-${s.driverId}`}>
+                    {(pitsByDriver.get(s.driverId) ?? []).map((stop) => {
+                      const pos = positionAt.get(s.driverId)?.get(stop.lap);
+                      if (pos === undefined) return null;
+                      const cx = x(stop.lap);
+                      const cy = y(pos);
+                      return (
+                        <rect
+                          key={stop.stop}
+                          className={styles.pitMarker}
+                          x={cx - 3.4}
+                          y={cy - 3.4}
+                          width={6.8}
+                          height={6.8}
+                          fill={colour}
+                          transform={`rotate(45 ${cx} ${cy})`}
+                        >
+                          <title>{`Boxenstopp · Runde ${stop.lap} · ${stop.duration}s`}</title>
+                        </rect>
+                      );
+                    })}
+                  </Group>
+                );
+              })}
+
+            {ordered
+              .filter((s) => active.has(s.driverId))
+              .map((s) => {
+                const driver = meta.get(s.driverId);
+                const last = s.points[s.points.length - 1];
+                if (!driver || !last) return null;
+                return (
+                  <text
+                    key={`label-${s.driverId}`}
+                    className={styles.endLabel}
+                    x={x(last.lap) + 7}
+                    y={y(last.position)}
+                    dy="0.32em"
+                    fill={teamColor(driver.constructor).primary}
+                  >
+                    {driver.code}
+                  </text>
+                );
+              })}
+          </g>
 
           {hoverLap !== null ? (
             <>
@@ -333,6 +365,9 @@ export function PositionChart({
           );
         })}
         <span className={styles.toggleActions}>
+          <button type="button" className={styles.action} onClick={() => setReplay((n) => n + 1)}>
+            Rennen abspielen
+          </button>
           <button
             type="button"
             className={styles.action}

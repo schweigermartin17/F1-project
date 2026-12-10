@@ -296,3 +296,7 @@
   max-width: 44rem;
   margin-top: var(--space-lg);
 }
+
+.lights {
+  margin-bottom: var(--space-md);
+}

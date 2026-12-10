@@ -1,0 +1,87 @@
+/* Styles of the shared animated components (spec 021). Colours come from the design tokens. */
+
+/* ── Start lights ──────────────────────────────────────────────────────── */
+
+.lights {
+  display: inline-flex;
+  gap: 0.3125rem;
+  padding: 0.3125rem 0.4375rem;
+  background: var(--screen);
+  border-radius: var(--radius-md);
+  vertical-align: middle;
+}
+
+.light {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--screen-line);
+}
+
+/* ── Segmented control ─────────────────────────────────────────────────── */
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 2px;
+  gap: 2px;
+}
+
+.segment {
+  position: relative;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 0.3125rem 0.8125rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.segment:hover {
+  background: var(--surface-2);
+}
+
+.segmentActive,
+.segmentActive:hover {
+  color: var(--bg);
+  background: none;
+}
+
+/* The marker that slides to the chosen option. */
+.segmentMarker {
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  border-radius: var(--radius-sm);
+}
+
+.segmentLabel {
+  position: relative;
+}
+
+/* ── Scroll progress: a kerb along the top edge ────────────────────────── */
+
+.progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 4px;
+  z-index: 50;
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 1.25rem,
+    var(--surface) 1.25rem 2.5rem
+  );
+  pointer-events: none;
+}
+
+.collapse {
+  overflow: hidden;
+}
