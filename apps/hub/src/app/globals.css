@@ -1,0 +1,14 @@
+/*
+ * Tokens come from @f1/shared (injected by the layout), base styles from @f1/shared/base.css.
+ * The hub only replaces the wordmark's mark: the kerb belongs to Formula 1, the hub covers every
+ * sport and carries a tile of the header's pattern instead (spec 026).
+ */
+.wordmark.hubMark::before {
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.55rem;
+  background: var(--best);
+  outline: none;
+  border-radius: 3px;
+  transform: rotate(45deg) translateY(-0.02em);
+}
