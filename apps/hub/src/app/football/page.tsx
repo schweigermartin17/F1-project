@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import styles from "../../components/hub.module.css";
 import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
-import { type Figure, Stats } from "../../components/Stats";
+import type { Figure } from "../../components/Stats";
 import { dayKey, dayLabel, timeLabel } from "../../lib/dates";
 import { type Division, type Game, getScoreboard, getStandings } from "../../sports/football/espn";
 import {
@@ -193,6 +193,7 @@ export default async function FootballPage({
           sport="football"
           kicker={current ? `Saison ${current.season}` : "American Football"}
           title="NFL"
+          figures={figures}
         >
           {current ? (
             <p className={styles.pageLead}>
@@ -202,8 +203,6 @@ export default async function FootballPage({
             </p>
           ) : null}
         </PageHead>
-
-        <Stats figures={figures} />
 
         <div className={styles.colsWide}>
           <section className="panel" data-sport="football" aria-labelledby="tabellen">

@@ -36,3 +36,39 @@
   --sport: #56b4ff;
   --sport-ink: #1b5aa8;
 }
+
+/*
+ * Softer surfaces for the hub only (spec 029): a faint wash of the two house colours behind the
+ * page, larger radii, and a light edge on panels. The Formula 1 sites keep the shared look.
+ */
+body {
+  background:
+    radial-gradient(56rem 26rem at 88% -6rem, rgb(52 56 168 / 0.14), transparent 70%),
+    radial-gradient(44rem 24rem at -4% -4rem, rgb(255 74 61 / 0.08), transparent 70%), var(--bg);
+  background-repeat: no-repeat;
+}
+
+.panel,
+.card {
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow:
+    0 1px 2px rgb(13 16 32 / 0.03),
+    0 16px 44px rgb(13 16 32 / 0.07);
+}
+
+.screen {
+  border-radius: 24px;
+}
+
+main {
+  padding-top: var(--space-xl);
+}
+
+@media (max-width: 560px) {
+  .panel,
+  .card,
+  .screen {
+    border-radius: 20px;
+  }
+}

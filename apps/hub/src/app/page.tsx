@@ -3,8 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import styles from "../components/hub.module.css";
+import { NextUp } from "../components/NextUp";
 import { SiteHeader } from "../components/SiteHeader";
 import { SportIcon } from "../components/SportIcon";
+import { Stage } from "../components/Stage";
 import { dayLabel, timeLabel } from "../lib/dates";
 import { SPORTS } from "../sports/registry";
 import type { Sport, SportEvent, SportSummary } from "../sports/types";
@@ -157,33 +159,62 @@ export default async function OverviewPage(): Promise<ReactNode> {
     now,
   );
 
+  // The earliest timed event of any sport; an event without a time only when nothing else is ahead.
+  const candidates = live.flatMap((sport, i) => {
+    const events = summaries[i]?.events ?? [];
+    const event =
+      nextEvent(
+        events.filter((e) => !e.allDay),
+        now,
+      ) ?? nextEvent(events, now);
+    return event ? [{ sport, event }] : [];
+  });
+  const timed = candidates.filter((c) => !c.event.allDay);
+  const upNext =
+    (timed.length > 0 ? timed : candidates).sort(
+      (a, b) => Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt),
+    )[0] ?? null;
+
   return (
     <>
       <SiteHeader current="overview" />
       <main id="inhalt">
-        <div className={styles.banner}>
-          <h1 className={styles.title}>Die Sportwoche</h1>
-          <p className={styles.lead}>
-            Was in den nächsten sieben Tagen ansteht und wie es in Formel 1, Bundesliga, NFL und im
-            Skisprung-Weltcup steht.
-          </p>
-        </div>
-
-        <section className={`screen ${styles.week}`} aria-labelledby="woche">
-          <h2 id="woche" className="srOnly">
-            Die nächsten sieben Tage
-          </h2>
-          <Stagger className={styles.weekGrid} step={0.05}>
-            {week.map((day) => (
-              <StaggerItem key={day.day} from="below" className={styles.weekCell}>
-                <Day day={day} />
-              </StaggerItem>
-            ))}
-          </Stagger>
-          <p className={styles.weekNote}>
-            Zeiten in deutscher Zeit. Beim Skispringen nennt die Quelle nur den Tag.
-          </p>
-        </section>
+        <Stage>
+          <div className={styles.stageTop}>
+            <div>
+              <h1 className={styles.title}>Die Sportwoche</h1>
+              <p className={styles.lead}>
+                Was in den nächsten sieben Tagen ansteht und wie es in Formel 1, Bundesliga, NFL und
+                im Skisprung-Weltcup steht.
+              </p>
+            </div>
+            {upNext ? (
+              <NextUp
+                startsAt={upNext.event.startsAt}
+                allDay={upNext.event.allDay ?? false}
+                title={upNext.event.title}
+                sport={upNext.sport.slug}
+                sportName={upNext.sport.name}
+                when={when(upNext.event)}
+              />
+            ) : null}
+          </div>
+          <section aria-labelledby="woche">
+            <h2 id="woche" className="srOnly">
+              Die nächsten sieben Tage
+            </h2>
+            <Stagger className={styles.weekGrid} step={0.05}>
+              {week.map((day) => (
+                <StaggerItem key={day.day} from="below" className={styles.weekCell}>
+                  <Day day={day} />
+                </StaggerItem>
+              ))}
+            </Stagger>
+            <p className={styles.weekNote}>
+              Zeiten in deutscher Zeit. Beim Skispringen nennt die Quelle nur den Tag.
+            </p>
+          </section>
+        </Stage>
 
         <h2 className={styles.sectionTitle}>So steht es</h2>
         <div className={styles.tiles}>

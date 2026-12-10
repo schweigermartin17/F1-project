@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import styles from "../../components/hub.module.css";
 import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
-import { type Figure, Stats } from "../../components/Stats";
+import type { Figure } from "../../components/Stats";
 import { dayLabel, longDate, timeLabel } from "../../lib/dates";
 import { winnerStats } from "../../sports/f1/stats";
 import { loadF1Season } from "../../sports/f1/summary";
@@ -103,7 +103,7 @@ export default async function F1Page(): Promise<ReactNode> {
     <>
       <SiteHeader current="f1" />
       <main id="inhalt">
-        <PageHead sport="f1" kicker={`Saison ${season}`} title="Formel 1">
+        <PageHead sport="f1" kicker={`Saison ${season}`} title="Formel 1" figures={figures}>
           {next ? (
             <p className={styles.pageLead}>
               Nächstes Rennen: <b>{next.name}</b>
@@ -119,8 +119,6 @@ export default async function F1Page(): Promise<ReactNode> {
             </p>
           )}
         </PageHead>
-
-        <Stats figures={figures} />
 
         <div className={styles.cols}>
           <section className="panel" aria-labelledby="fahrer">
