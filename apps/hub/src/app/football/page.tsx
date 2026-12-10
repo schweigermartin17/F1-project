@@ -1,17 +1,26 @@
+import { PanelTabs } from "@f1/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import styles from "../../components/hub.module.css";
+import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
+import { type Figure, Stats } from "../../components/Stats";
 import { dayKey, dayLabel, timeLabel } from "../../lib/dates";
 import { type Division, type Game, getScoreboard, getStandings } from "../../sports/football/espn";
-import { chooseWeek, recordText, REGULAR_WEEKS } from "../../sports/football/nfl";
+import {
+  chooseWeek,
+  nflFigures,
+  PLAYOFF_SEEDS,
+  recordText,
+  REGULAR_WEEKS,
+  seeding,
+  seedRole,
+  winShare,
+} from "../../sports/football/nfl";
 
 export const metadata: Metadata = { title: "NFL" };
-
-/** Seeds up to this one reach the playoffs in each conference. */
-const PLAYOFF_SEEDS = 7;
 
 function Unavailable(): ReactNode {
   return (
@@ -91,6 +100,51 @@ function DivisionTable({ division }: { division: Division }): ReactNode {
   );
 }
 
+function PlayoffPicture({
+  divisions,
+  conference,
+}: {
+  divisions: Division[];
+  conference: string;
+}): ReactNode {
+  const teams = seeding(divisions, conference);
+  return (
+    <div>
+      <h3 className={styles.confName}>{conference}</h3>
+      <ol className={styles.seeds}>
+        {teams.map((t, i) => {
+          const inPlayoffs = t.seed !== null && t.seed <= PLAYOFF_SEEDS;
+          const firstOut = !inPlayoffs && (i === 0 || (teams[i - 1]?.seed ?? 99) <= PLAYOFF_SEEDS);
+          return (
+            <li
+              key={t.name}
+              className={[
+                styles.seedRow,
+                inPlayoffs ? "" : styles.seedOut,
+                firstOut ? styles.seedCut : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <span className={inPlayoffs ? `${styles.seed} ${styles.seedIn}` : styles.seed}>
+                {t.seed ?? "–"}
+              </span>
+              <span className={styles.seedTeam}>
+                <b title={t.name}>{t.shortName}</b>
+                {inPlayoffs ? <span>{seedRole(t.seed)}</span> : null}
+              </span>
+              <span className={styles.seedTrack} aria-hidden>
+                <span className={styles.barFill} style={{ width: `${winShare(t) * 100}%` }} />
+              </span>
+              <b className={styles.seedRecord}>{recordText(t.wins, t.losses, t.ties)}</b>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export default async function FootballPage({
   searchParams,
 }: {
@@ -113,54 +167,94 @@ export default async function FootballPage({
     days.set(key, [...(days.get(key) ?? []), g]);
   }
   const conferences = [...new Set((divisions ?? []).map((d) => d.conference))];
+  const nf = divisions ? nflFigures(divisions.flatMap((d) => d.teams)) : null;
+  const figures: Figure[] = nf
+    ? [
+        { label: "Beste Bilanz", value: nf.bestRecord.record, sub: nf.bestRecord.team },
+        {
+          label: "Beste Punktedifferenz",
+          value: nf.bestDiff.diff > 0 ? `+${nf.bestDiff.diff}` : String(nf.bestDiff.diff),
+          sub: nf.bestDiff.team,
+        },
+        ...(nf.streak
+          ? [{ label: "Längste Siegesserie", value: nf.streak.games, sub: nf.streak.team }]
+          : []),
+        ...(current && regular
+          ? [{ label: "Woche der Hauptrunde", value: `${current.week}/${REGULAR_WEEKS}` }]
+          : []),
+      ]
+    : [];
 
   return (
     <>
       <SiteHeader current="football" />
       <main id="inhalt">
-        <div className={styles.pageHead}>
-          <p className="kicker">{current ? `Saison ${current.season}` : "American Football"}</p>
-          <h1 className={styles.pageTitle}>NFL</h1>
+        <PageHead
+          sport="football"
+          kicker={current ? `Saison ${current.season}` : "American Football"}
+          title="NFL"
+        >
           {current ? (
             <p className={styles.pageLead}>
               {regular
-                ? `Die Hauptrunde steht in Woche ${current.week} von ${REGULAR_WEEKS}.`
-                : "Die Hauptrunde ist vorbei; unten stehen die Spiele der laufenden Runde."}
+                ? `Die Hauptrunde steht in Woche ${current.week} von ${REGULAR_WEEKS}. Je Conference erreichen sieben Teams die Playoffs.`
+                : "Die Hauptrunde ist vorbei; rechts stehen die Spiele der laufenden Runde."}
             </p>
           ) : null}
-        </div>
+        </PageHead>
+
+        <Stats figures={figures} />
 
         <div className={styles.colsWide}>
-          <div className={styles.side}>
+          <section className="panel" data-sport="football" aria-labelledby="tabellen">
+            <h2 id="tabellen" className="srOnly">
+              Tabellen
+            </h2>
             {!divisions ? (
-              <section className="panel">
-                <h2 className={styles.panelTitle}>Tabellen</h2>
-                <Unavailable />
-              </section>
+              <Unavailable />
             ) : (
-              conferences.map((conf) => (
-                <section key={conf} className="panel" aria-labelledby={`conf-${conf}`}>
-                  <h2 id={`conf-${conf}`} className={styles.panelTitle}>
-                    {conf}
-                  </h2>
-                  <div className={styles.divisions}>
-                    {divisions
-                      .filter((d) => d.conference === conf)
-                      .map((d) => (
-                        <DivisionTable key={d.name} division={d} />
-                      ))}
-                  </div>
-                </section>
-              ))
+              <PanelTabs
+                label="Ansicht der Tabellen"
+                panels={[
+                  {
+                    key: "playoffs",
+                    label: "Playoff-Bild",
+                    content: (
+                      <>
+                        <div className={styles.divisions}>
+                          {conferences.map((conf) => (
+                            <PlayoffPicture key={conf} divisions={divisions} conference={conf} />
+                          ))}
+                        </div>
+                        <p className={styles.footnote}>
+                          Die Setzliste nach heutigem Stand. Platz 1 hat in der ersten Runde ein
+                          Freilos, die Plätze 1 bis 4 gehen an die Divisionssieger, 5 bis 7 an die
+                          besten übrigen Teams. Der Balken zeigt den Anteil gewonnener Spiele.
+                        </p>
+                      </>
+                    ),
+                  },
+                  {
+                    key: "divisionen",
+                    label: "Divisionen",
+                    content: (
+                      <>
+                        <div className={styles.divisions}>
+                          {divisions.map((d) => (
+                            <DivisionTable key={d.name} division={d} />
+                          ))}
+                        </div>
+                        <p className={styles.footnote}>
+                          Die Zahl vor dem Team ist sein Platz in der Setzliste seiner Conference;
+                          hervorgehoben sind die Plätze, die heute für die Playoffs reichen.
+                        </p>
+                      </>
+                    ),
+                  },
+                ]}
+              />
             )}
-            {divisions ? (
-              <p className={styles.footnote}>
-                Die Zahl vor dem Team ist sein Platz in der Setzliste seiner Conference nach
-                heutigem Stand. Die Plätze 1 bis {PLAYOFF_SEEDS} (hervorgehoben) erreichen die
-                Playoffs.
-              </p>
-            ) : null}
-          </div>
+          </section>
 
           <section className={`screen ${styles.matchday}`} aria-labelledby="woche">
             <div className={styles.mdNav}>

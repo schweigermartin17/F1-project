@@ -5,12 +5,14 @@ import {
   getRaceWinners,
   pickNextRace,
 } from "@f1/shared/f1-season";
-import { CountUp, ShowMore } from "@f1/ui";
+import { GrowBar, ShowMore } from "@f1/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import styles from "../../components/hub.module.css";
+import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
+import { type Figure, Stats } from "../../components/Stats";
 import { dayLabel, longDate, timeLabel } from "../../lib/dates";
 import { winnerStats } from "../../sports/f1/stats";
 import { loadF1Season } from "../../sports/f1/summary";
@@ -56,7 +58,7 @@ export default async function F1Page(): Promise<ReactNode> {
       <>
         <SiteHeader current="f1" />
         <main id="inhalt">
-          <h1 className={styles.pageTitle}>Formel 1</h1>
+          <PageHead sport="f1" kicker="Formel 1" title="Formel 1" />
           <Unavailable />
         </main>
       </>
@@ -72,14 +74,36 @@ export default async function F1Page(): Promise<ReactNode> {
   const notice = seasonNotice(choice)?.text ?? null;
   const stats = winners ? winnerStats(winners) : null;
   const leader = drivers?.[0];
+  const second = drivers?.[1];
+  const leaderPoints = Number(leader?.points ?? 0);
+  const figures: Figure[] = [];
+  if (leader) {
+    figures.push({
+      label: next ? "Punkte des WM-Führenden" : "Punkte des Weltmeisters",
+      value: leaderPoints,
+      sub: leader.name,
+    });
+    if (second) {
+      figures.push({
+        label: "Vorsprung auf Platz 2",
+        value: leaderPoints - Number(second.points),
+        sub: second.name,
+      });
+    }
+  }
+  if (stats?.top) {
+    figures.push(
+      { label: "Meiste Siege", value: stats.top.wins, sub: stats.top.driver },
+      { label: "Verschiedene Sieger", value: stats.drivers, sub: `aus ${stats.teams} Teams` },
+      { label: "Rennen gefahren", value: stats.races },
+    );
+  }
 
   return (
     <>
       <SiteHeader current="f1" />
       <main id="inhalt">
-        <div className={styles.pageHead}>
-          <p className="kicker">Saison {season}</p>
-          <h1 className={styles.pageTitle}>Formel 1</h1>
+        <PageHead sport="f1" kicker={`Saison ${season}`} title="Formel 1">
           {next ? (
             <p className={styles.pageLead}>
               Nächstes Rennen: <b>{next.name}</b>
@@ -94,46 +118,9 @@ export default async function F1Page(): Promise<ReactNode> {
                 `Die Saison ${season} ist beendet. Die Termine für ${season + 1} liegen noch nicht vor.`}
             </p>
           )}
-        </div>
+        </PageHead>
 
-        {stats && stats.top ? (
-          <dl className={`screen ${styles.stats}`}>
-            <div className={styles.stat}>
-              <dt>Rennen gefahren</dt>
-              <dd>
-                <CountUp value={stats.races} />
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Verschiedene Sieger</dt>
-              <dd>
-                <CountUp value={stats.drivers} />
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Siegerteams</dt>
-              <dd>
-                <CountUp value={stats.teams} />
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Meiste Siege</dt>
-              <dd>
-                <CountUp value={stats.top.wins} />
-                <span className={styles.statSub}>{stats.top.driver}</span>
-              </dd>
-            </div>
-            {leader ? (
-              <div className={styles.stat}>
-                <dt>{next ? "Punkte des WM-Führenden" : "Punkte des Weltmeisters"}</dt>
-                <dd>
-                  <CountUp value={Number(leader.points)} />
-                  <span className={styles.statSub}>{leader.name}</span>
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
+        <Stats figures={figures} />
 
         <div className={styles.cols}>
           <section className="panel" aria-labelledby="fahrer">
@@ -152,6 +139,7 @@ export default async function F1Page(): Promise<ReactNode> {
                       <th className={styles.hideSm}>Team</th>
                       <th className={styles.num}>Siege</th>
                       <th className={styles.num}>Punkte</th>
+                      <th className={styles.barCol} aria-hidden />
                     </tr>
                   </thead>
                   <tbody>
@@ -167,6 +155,17 @@ export default async function F1Page(): Promise<ReactNode> {
                         <td className={`${styles.sub} ${styles.hideSm}`}>{d.constructor}</td>
                         <td className={styles.num}>{d.wins}</td>
                         <td className={styles.pts}>{d.points}</td>
+                        <td className={styles.barCol} aria-hidden>
+                          <span className={styles.barTrack}>
+                            <span
+                              className={styles.barFill}
+                              style={{
+                                width: `${(Number(d.points) / Math.max(1, leaderPoints)) * 100}%`,
+                                background: teamColor(d.constructor).primary,
+                              }}
+                            />
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -211,48 +210,78 @@ export default async function F1Page(): Promise<ReactNode> {
           </section>
         </div>
 
-        <section className={`panel ${styles.block}`} aria-labelledby="sieger">
-          <h2 id="sieger" className={styles.panelTitle}>
-            Die Rennsieger {season}
-          </h2>
-          {!winners ? (
-            <Unavailable />
-          ) : winners.length === 0 ? (
-            <p className={styles.note}>Noch kein Rennen gefahren.</p>
-          ) : (
-            <ShowMore total={winners.length} limit={8} noun="Rennen">
-              <table className={`${styles.table} ${styles.collapsible8}`}>
-                <thead>
-                  <tr>
-                    <th>Runde</th>
-                    <th>Rennen</th>
-                    <th>Sieger</th>
-                    <th className={styles.hideSm}>Team</th>
-                    <th className={`${styles.num} ${styles.hideSm}`}>Datum</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...winners].reverse().map((w) => (
-                    <tr key={w.round}>
-                      <td className={styles.pos}>{w.round}</td>
-                      <td>{w.race.replace(" Grand Prix", "")}</td>
-                      <td>
-                        <span className={styles.withDot}>
-                          <TeamDot team={w.constructor} />
-                          <b>{w.driver}</b>
-                        </span>
-                      </td>
-                      <td className={`${styles.sub} ${styles.hideSm}`}>{w.constructor}</td>
-                      <td className={`${styles.num} ${styles.sub} ${styles.hideSm}`}>
-                        {longDate(w.date)}
-                      </td>
+        <div className={`${styles.cols} ${styles.block}`}>
+          <section className="panel" aria-labelledby="sieger">
+            <h2 id="sieger" className={styles.panelTitle}>
+              Die Rennsieger {season}
+            </h2>
+            {!winners ? (
+              <Unavailable />
+            ) : winners.length === 0 ? (
+              <p className={styles.note}>Noch kein Rennen gefahren.</p>
+            ) : (
+              <ShowMore total={winners.length} limit={8} noun="Rennen">
+                <table className={`${styles.table} ${styles.collapsible8}`}>
+                  <thead>
+                    <tr>
+                      <th>Runde</th>
+                      <th>Rennen</th>
+                      <th>Sieger</th>
+                      <th className={styles.hideSm}>Team</th>
+                      <th className={`${styles.num} ${styles.hideSm}`}>Datum</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ShowMore>
-          )}
-        </section>
+                  </thead>
+                  <tbody>
+                    {[...winners].reverse().map((w) => (
+                      <tr key={w.round}>
+                        <td className={styles.pos}>{w.round}</td>
+                        <td>{w.race.replace(" Grand Prix", "")}</td>
+                        <td>
+                          <span className={styles.withDot}>
+                            <TeamDot team={w.constructor} />
+                            <b>{w.driver}</b>
+                          </span>
+                        </td>
+                        <td className={`${styles.sub} ${styles.hideSm}`}>{w.constructor}</td>
+                        <td className={`${styles.num} ${styles.sub} ${styles.hideSm}`}>
+                          {longDate(w.date)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ShowMore>
+            )}
+          </section>
+
+          <section className="panel" aria-labelledby="siege">
+            <h2 id="siege" className={styles.panelTitle}>
+              Siege je Fahrer
+            </h2>
+            {!stats || stats.tally.length === 0 ? (
+              <p className={styles.note}>Noch kein Rennen gefahren.</p>
+            ) : (
+              <ol className={styles.scorers}>
+                {stats.tally.map((t, i) => (
+                  <li key={t.driver}>
+                    <span className={styles.scorerName}>{t.driver}</span>
+                    <span className={styles.scorerTrack}>
+                      <GrowBar
+                        className={styles.scorerBar}
+                        style={{
+                          width: `${(t.wins / Math.max(1, stats.tally[0]?.wins ?? 1)) * 100}%`,
+                          background: teamColor(t.constructor).primary,
+                        }}
+                        delay={i * 0.05}
+                      />
+                    </span>
+                    <b className={styles.scorerGoals}>{t.wins}</b>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
 
         <section className={styles.block} aria-labelledby="mehr">
           <h2 id="mehr" className={styles.sectionTitle}>

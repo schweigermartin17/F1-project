@@ -4,7 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import styles from "../../components/hub.module.css";
+import { PageHead } from "../../components/PageHead";
 import { SiteHeader } from "../../components/SiteHeader";
+import { type Figure, Stats } from "../../components/Stats";
 import { dayKey, dayLabel, timeLabel } from "../../lib/dates";
 import {
   getCurrentMatchday,
@@ -19,6 +21,7 @@ import {
   MATCHDAYS,
   matchState,
   seasonLabel,
+  tableFigures,
   type Zone,
   ZONE_LABELS,
   zoneOf,
@@ -82,23 +85,48 @@ export default async function FussballPage({
     (z): z is Zone => z !== null,
   );
   const topGoals = scorers?.[0]?.goals ?? 0;
+  const leader = table?.[0];
+  const tf = table ? tableFigures(table) : null;
+  const figures: Figure[] =
+    leader && tf
+      ? [
+          { label: "Punkte des Tabellenführers", value: leader.points, sub: leader.shortName },
+          { label: "Vorsprung auf Platz 2", value: tf.lead, sub: table?.[1]?.shortName },
+          {
+            label: "Bester Angriff",
+            value: tf.bestAttack.goals,
+            sub: `Tore, ${tf.bestAttack.team}`,
+          },
+          {
+            label: "Beste Abwehr",
+            value: tf.bestDefence.goals,
+            sub: `Gegentore, ${tf.bestDefence.team}`,
+          },
+          {
+            label: "Tore pro Spiel",
+            value: tf.goalsPerMatch,
+            decimals: 1,
+            sub: "in der ganzen Liga",
+          },
+        ]
+      : [];
 
   return (
     <>
       <SiteHeader current="fussball" />
       <main id="inhalt">
-        <div className={styles.pageHead}>
-          <p className="kicker">Saison {seasonLabel(season)}</p>
-          <h1 className={styles.pageTitle}>Bundesliga</h1>
+        <PageHead sport="fussball" kicker={`Saison ${seasonLabel(season)}`} title="Bundesliga">
           {current !== null ? (
             <p className={styles.pageLead}>
               Die Liga steht am {current}. von {MATCHDAYS} Spieltagen.
             </p>
           ) : null}
-        </div>
+        </PageHead>
+
+        <Stats figures={figures} />
 
         <div className={styles.colsWide}>
-          <section className="panel" aria-labelledby="tabelle">
+          <section className="panel" data-sport="fussball" aria-labelledby="tabelle">
             <h2 id="tabelle" className={styles.panelTitle}>
               Tabelle
             </h2>
@@ -124,6 +152,7 @@ export default async function FussballPage({
                       <th className={styles.num}>
                         <abbr title="Punkte">Pkt</abbr>
                       </th>
+                      <th className={`${styles.barCol} ${styles.hideSm}`} aria-hidden />
                     </tr>
                   </thead>
                   <tbody>
@@ -150,6 +179,16 @@ export default async function FussballPage({
                             {r.goalDiff > 0 ? `+${r.goalDiff}` : r.goalDiff}
                           </td>
                           <td className={styles.pts}>{r.points}</td>
+                          <td className={`${styles.barCol} ${styles.hideSm}`} aria-hidden>
+                            <span className={styles.barTrack}>
+                              <span
+                                className={styles.barFill}
+                                style={{
+                                  width: `${(r.points / Math.max(1, leader?.points ?? 1)) * 100}%`,
+                                }}
+                              />
+                            </span>
+                          </td>
                         </tr>
                       );
                     })}

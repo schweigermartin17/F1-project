@@ -34,6 +34,7 @@ export async function loadFussballSummary(now: Date): Promise<SportSummary | nul
       position: r.position,
       name: r.name,
       value: `${r.points} Pkt`,
+      share: r.points / Math.max(1, table[0]?.points ?? 0),
     })),
     last: leader
       ? {

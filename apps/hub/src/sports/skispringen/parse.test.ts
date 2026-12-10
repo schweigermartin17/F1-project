@@ -7,6 +7,7 @@ import {
   parseStanding,
   section,
   skiSeason,
+  winTally,
 } from "./parse";
 
 // Excerpts of the article as it stood on 2026-12-10.
@@ -177,5 +178,15 @@ describe("season and names", () => {
   it("translates known nations and keeps unknown codes", () => {
     expect(nationName("GER")).toBe("Deutschland");
     expect(nationName("XYZ")).toBe("XYZ");
+  });
+});
+
+describe("winTally", () => {
+  it("counts wins over the competitions held", () => {
+    const tally = winTally(parseCalendar(CALENDAR));
+    expect(tally.map((t) => [t.athlete.name, t.wins])).toEqual([
+      ["Stephan Embacher", 2],
+      ["Kristoffer Eriksen Sundal", 1],
+    ]);
   });
 });

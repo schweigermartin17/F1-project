@@ -18,6 +18,8 @@ export interface StandingLine {
   name: string;
   /** Already formatted, e.g. "423 Pkt". */
   value: string;
+  /** The value against the leader's, 0 to 1, for the bar on the overview (spec 028). */
+  share: number;
 }
 
 export interface SportSummary {
