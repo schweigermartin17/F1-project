@@ -18,7 +18,8 @@ import {
 } from "@f1/shared";
 import type { APIGatewayProxyWebsocketEventV2 } from "aws-lambda";
 
-import { handleReplay } from "./handler.js";
+import { createArchiveLoader } from "./archive.js";
+import { handleReplay, type ReplayOrigin } from "./handler.js";
 
 const CONNECTIONS_TABLE = process.env["CONNECTIONS_TABLE_NAME"];
 const DATA_BUCKET = process.env["DATA_BUCKET_NAME"];
@@ -41,6 +42,9 @@ interface Continuation {
   speed: 1 | 2 | 4;
   replayId: string;
   cursor: number;
+  /** Set by the first invocation of a chain: where the archive lives, and the replay's clock. */
+  key?: string;
+  origin?: ReplayOrigin;
 }
 
 function isContinuation(event: unknown): event is Continuation {
@@ -55,35 +59,41 @@ function connKey(connectionId: string): Record<string, string> {
   return { [CONN_PK_ATTR]: connPK(connectionId), [CONN_SK_ATTR]: connMetaSK() };
 }
 
-/** Find the archived JSONL for a session (date is in the key, so list + match). */
-async function loadLines(sessionId: string): Promise<string[] | null> {
-  let token: string | undefined;
-  let key: string | undefined;
-  do {
+/** Finds the archive once per chain and keeps the last file for a warm container. */
+const archive = createArchiveLoader({
+  listKeys: async (prefix, token) => {
     const res = await s3.send(
-      new ListObjectsV2Command({
-        Bucket: DATA_BUCKET,
-        Prefix: "raw/sessions/",
-        ContinuationToken: token,
-      }),
+      new ListObjectsV2Command({ Bucket: DATA_BUCKET, Prefix: prefix, ContinuationToken: token }),
     );
-    key = (res.Contents ?? []).map((c) => c.Key).find((k) => k?.endsWith(`/${sessionId}.jsonl`));
-    token = res.IsTruncated ? res.NextContinuationToken : undefined;
-  } while (!key && token);
-
-  if (!key) return null;
-  const obj = await s3.send(new GetObjectCommand({ Bucket: DATA_BUCKET, Key: key }));
-  const body = (await obj.Body?.transformToString()) ?? "";
-  return body.split("\n").filter((l) => l.trim().length > 0);
-}
+    return {
+      keys: (res.Contents ?? []).flatMap((c) => (c.Key ? [c.Key] : [])),
+      next: res.IsTruncated ? res.NextContinuationToken : undefined,
+    };
+  },
+  getText: async (key) => {
+    try {
+      const obj = await s3.send(new GetObjectCommand({ Bucket: DATA_BUCKET, Key: key }));
+      return (await obj.Body?.transformToString()) ?? "";
+    } catch (err) {
+      if ((err as { name?: string }).name === "NoSuchKey") return null;
+      throw err;
+    }
+  },
+});
 
 async function runReplay(c: Continuation): Promise<void> {
   const metrics: Array<{ name: string; value: number; dim?: Record<string, string> }> = [];
+  let archiveKey = c.key;
 
   const result = await handleReplay(
-    { session_id: c.session_id, speed: c.speed, cursor: c.cursor },
+    { session_id: c.session_id, speed: c.speed, cursor: c.cursor, origin: c.origin },
     {
-      loadLines,
+      loadLines: async (sessionId) => {
+        const loaded = await archive.load(sessionId, archiveKey);
+        if (!loaded) return null;
+        archiveKey = loaded.key;
+        return loaded.lines;
+      },
       post: async (message: ServerMessage) => {
         try {
           await mgmt.send(
@@ -107,8 +117,8 @@ async function runReplay(c: Continuation): Promise<void> {
         const row = res.Item;
         return !row || row["aborted"] === true || row["replayId"] !== c.replayId;
       },
-      scheduleContinuation: async (cursor) => {
-        const next: Continuation = { ...c, cursor };
+      scheduleContinuation: async (cursor, origin) => {
+        const next: Continuation = { ...c, cursor, origin, key: archiveKey };
         await lambda.send(
           new InvokeCommand({
             FunctionName: SELF_FUNCTION_NAME,

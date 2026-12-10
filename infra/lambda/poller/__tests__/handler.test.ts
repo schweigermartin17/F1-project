@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   endpointUrl,
+  INGEST_INCOMPLETE_MSG,
+  ingestIncompleteLog,
   ingestSession,
+  type IngestSummary,
   POLL_WINDOW_MS,
   type PollerDeps,
   type PollerEvent,
@@ -523,5 +526,121 @@ describe("chunkRows", () => {
     const { chunkRows } = await import("../handler.js");
     const big = { text: "x".repeat(500) };
     expect(chunkRows([{ a: 1 }, big, { a: 2 }], 100)).toEqual([[{ a: 1 }], [big], [{ a: 2 }]]);
+  });
+});
+
+describe("ingestIncompleteLog — an incomplete ingest is not silent (spec 020)", () => {
+  const summary = (over: Partial<IngestSummary> = {}): IngestSummary => ({
+    session_key: 11291,
+    attempted: 5,
+    succeeded: 5,
+    schema_failures: 0,
+    http_failures: 0,
+    unauthorized: 0,
+    still_live: false,
+    endpoints: { position: "ok", intervals: "ok", laps: "ok", stints: "ok", weather: "ok" },
+    ...over,
+  });
+
+  it("says nothing about a complete ingest", () => {
+    expect(ingestIncompleteLog(summary())).toBeNull();
+  });
+
+  it("reports a schema failure as a structured error line naming the endpoint", () => {
+    const line = ingestIncompleteLog(
+      summary({
+        succeeded: 4,
+        schema_failures: 1,
+        endpoints: {
+          position: "ok",
+          intervals: "ok",
+          laps: "schema-fail",
+          stints: "ok",
+          weather: "ok",
+        },
+      }),
+    );
+    expect(line).toEqual({
+      level: "error",
+      msg: INGEST_INCOMPLETE_MSG,
+      session_key: 11291,
+      missing: { laps: "schema-fail" },
+      schema_failures: 1,
+      http_failures: 0,
+    });
+  });
+
+  it("reports an HTTP failure", () => {
+    const line = ingestIncompleteLog(
+      summary({
+        succeeded: 4,
+        http_failures: 1,
+        endpoints: {
+          position: "ok",
+          intervals: "http-fail",
+          laps: "ok",
+          stints: "ok",
+          weather: "ok",
+        },
+      }),
+    );
+    expect(line?.missing).toEqual({ intervals: "http-fail" });
+  });
+
+  it("reports endpoints the deadline cut off before they were fetched", () => {
+    const line = ingestIncompleteLog(
+      summary({
+        attempted: 3,
+        succeeded: 3,
+        endpoints: {
+          position: "ok",
+          intervals: "ok",
+          laps: "ok",
+          stints: "skipped",
+          weather: "skipped",
+        },
+      }),
+    );
+    expect(line?.missing).toEqual({ stints: "skipped", weather: "skipped" });
+  });
+
+  it("leaves a still-live session to the throw that already handles it", () => {
+    const line = ingestIncompleteLog(
+      summary({
+        succeeded: 0,
+        http_failures: 5,
+        unauthorized: 5,
+        still_live: true,
+        endpoints: {
+          position: "http-fail",
+          intervals: "http-fail",
+          laps: "http-fail",
+          stints: "http-fail",
+          weather: "http-fail",
+        },
+      }),
+    );
+    expect(line).toBeNull();
+  });
+
+  it("produces the line from a real ingest pass with a drifted schema", async () => {
+    const fetch = vi.fn(async (url: string | URL | Request) => {
+      const body = String(url).includes("/laps?") ? [{ unexpected: true }] : [];
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    const result = await ingestSession(
+      { session_key: 11291 },
+      {
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        sendMessage: vi.fn(async () => {}),
+        now: () => new Date("2026-05-24T22:35:00.000Z"),
+        sleep: vi.fn(async () => {}),
+        emitMetric: vi.fn(),
+      },
+    );
+    expect(ingestIncompleteLog(result)).toMatchObject({
+      msg: "ingest.incomplete",
+      missing: { laps: "schema-fail" },
+    });
   });
 });

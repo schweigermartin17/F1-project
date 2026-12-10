@@ -31,6 +31,11 @@ export class DataLayerStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
       lifecycleRules: [
         {
+          // NO expiration (spec 020): this prefix is the only copy of the raw
+          // sessions — replay, evaluation and training all read it back. An
+          // earlier 180-day expiry would have deleted the August 2026 archives
+          // from February 2027. Infrequent Access keeps millisecond reads, so
+          // replay is not slowed down; only superseded versions are cleaned up.
           id: "raw-sessions-archive",
           prefix: "raw/sessions/",
           transitions: [
@@ -39,7 +44,6 @@ export class DataLayerStack extends Stack {
               transitionAfter: Duration.days(30),
             },
           ],
-          expiration: Duration.days(180),
           noncurrentVersionExpiration: Duration.days(30),
         },
         {

@@ -1,7 +1,7 @@
 import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import type { Context, ScheduledEvent } from "aws-lambda";
 
-import { ingestSession, type PollerEvent } from "./handler.js";
+import { ingestIncompleteLog, ingestSession, type PollerEvent } from "./handler.js";
 
 const QUEUE_URL = process.env["EVENTS_QUEUE_URL"];
 if (!QUEUE_URL) throw new Error("EVENTS_QUEUE_URL env var not set");
@@ -60,5 +60,11 @@ export async function handler(
     );
   }
 
-  return { ok: summary.http_failures === 0 && summary.schema_failures === 0, summary };
+  // Endpoints missing for any other reason (schema drift, HTTP failure, the
+  // deadline): say so in a line the F1-Ingest-Incomplete alarm picks up, instead
+  // of only returning `ok: false` to a scheduler that does not read it.
+  const incomplete = ingestIncompleteLog(summary);
+  if (incomplete) console.error(JSON.stringify(incomplete));
+
+  return { ok: incomplete === null, summary };
 }

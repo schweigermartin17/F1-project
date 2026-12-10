@@ -19,6 +19,7 @@ import * as snsSubs from "aws-cdk-lib/aws-sns-subscriptions";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import { type Construct } from "constructs";
 
+import { INGEST_INCOMPLETE_MSG } from "../lambda/poller/handler.js";
 import {
   INFERENCE_FN_NAME,
   INFERENCE_SCHEDULER_DLQ_NAME,
@@ -130,7 +131,7 @@ export class PipelineStack extends Stack {
     };
 
     // ─── Poller λ ─────────────────────────────────────────────────────────
-    this.pollerFn = new NodejsFunction(this, "PollerFn", {
+    const pollerFn = new NodejsFunction(this, "PollerFn", {
       functionName: "F1-Poller",
       entry: path.join(lambdaDir("poller"), "index.ts"),
       handler: "handler",
@@ -143,6 +144,7 @@ export class PipelineStack extends Stack {
       timeout: Duration.minutes(3),
       environment: { EVENTS_QUEUE_URL: this.eventsQueue.queueUrl },
     });
+    this.pollerFn = pollerFn;
     this.eventsQueue.grantSendMessages(this.pollerFn);
 
     // ─── Consumer λ ───────────────────────────────────────────────────────
@@ -273,6 +275,18 @@ export class PipelineStack extends Stack {
     });
     // Manage f1-ingest-*/f1-infer-* schedules (and sweep legacy f1-poll-*);
     // pass the invoke role to scheduler.
+    //
+    // Scoped by name (spec 020, Constitution VII). schedule-sync creates its
+    // schedules without a GroupName, so they live in the `default` group, and
+    // names them `f1-ingest-<session>` / `f1-infer-<session>` — the prefixes in
+    // lambda/schedule-sync/handler.ts. This used to be `*`: the λ could have
+    // rewritten or deleted any schedule in the account.
+    const scheduleArn = (namePattern: string): string =>
+      Stack.of(this).formatArn({
+        service: "scheduler",
+        resource: "schedule",
+        resourceName: `default/${namePattern}`,
+      });
     this.scheduleSyncFn.addToRolePolicy(
       new iam.PolicyStatement({
         actions: [
@@ -280,9 +294,23 @@ export class PipelineStack extends Stack {
           "scheduler:UpdateSchedule",
           "scheduler:DeleteSchedule",
           "scheduler:GetSchedule",
-          "scheduler:ListSchedules",
         ],
-        resources: ["*"], // aws-scheduler resource ARNs are dynamic; limit by name-prefix at the IAM level isn't supported directly.
+        resources: [scheduleArn("f1-ingest-*"), scheduleArn("f1-infer-*")],
+      }),
+    );
+    // Pre-Phase-9 leftovers are only ever swept, never written.
+    this.scheduleSyncFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["scheduler:DeleteSchedule"],
+        resources: [scheduleArn("f1-poll-*")],
+      }),
+    );
+    // ListSchedules is not authorised per schedule; the λ narrows it itself
+    // with NamePrefix.
+    this.scheduleSyncFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["scheduler:ListSchedules"],
+        resources: ["*"],
       }),
     );
     this.scheduleSyncFn.addToRolePolicy(
@@ -365,6 +393,30 @@ export class PipelineStack extends Stack {
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alertAction);
 
+    // Incomplete ingest (spec 020): the λ ran and returned, but at least one
+    // endpoint is missing from the archive — OpenF1 changed a response shape, an
+    // endpoint answered with an error, or the deadline cut the pass short. The
+    // run is green by design (a retry would re-send what did succeed), so the
+    // structured error line is the only signal. Same pattern as the archiver's
+    // notify failures below. To recover: fix the cause, delete the session's
+    // consolidated .jsonl if the archiver already wrote it, and invoke F1-Poller
+    // with `{ "session_key": <key> }`.
+    const ingestIncompleteMetric = new logs.MetricFilter(this, "IngestIncompleteFilter", {
+      logGroup: pollerFn.logGroup,
+      filterPattern: logs.FilterPattern.stringValue("$.msg", "=", INGEST_INCOMPLETE_MSG),
+      metricNamespace: "F1/Pipeline",
+      metricName: "IngestIncomplete",
+      metricValue: "1",
+    }).metric({ period: Duration.minutes(15), statistic: "Sum" });
+    new cloudwatch.Alarm(this, "IngestIncompleteAlarm", {
+      alarmName: "F1-Ingest-Incomplete",
+      metric: ingestIncompleteMetric,
+      threshold: 0,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alertAction);
+
     // Schedule-sync failed: this lambda runs once a day; a single error
     // means tomorrow's race-weekend won't be polled.
     new cloudwatch.Alarm(this, "ScheduleSyncFailureAlarm", {
@@ -388,6 +440,19 @@ export class PipelineStack extends Stack {
         period: Duration.minutes(5),
       }),
       threshold: 5,
+      comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alertAction);
+
+    // Archiver errors (spec 020, Constitution VIII): it was the one pipeline λ
+    // without a failure alarm. It runs every 15 minutes; while it fails, parts
+    // pile up and no session gets its consolidated archive (and so no replay
+    // and no evaluation).
+    new cloudwatch.Alarm(this, "ArchiverErrorsAlarm", {
+      alarmName: "F1-Archiver-Errors",
+      metric: this.archiverFn.metricErrors({ period: Duration.minutes(15) }),
+      threshold: 0,
       comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
       evaluationPeriods: 1,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,

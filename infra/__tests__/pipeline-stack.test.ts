@@ -194,3 +194,111 @@ describe("PipelineStack — Phase 9 post-session ingest", () => {
     });
   });
 });
+
+describe("PipelineStack — failures raise an alarm (spec 020)", () => {
+  it("turns the poller's ingest.incomplete log line into a metric", () => {
+    synth().hasResourceProperties("AWS::Logs::MetricFilter", {
+      FilterPattern: '{ $.msg = "ingest.incomplete" }',
+      MetricTransformations: [
+        Match.objectLike({
+          MetricNamespace: "F1/Pipeline",
+          MetricName: "IngestIncomplete",
+          MetricValue: "1",
+        }),
+      ],
+    });
+  });
+
+  it("alarms on an incomplete ingest → the SNS alert topic", () => {
+    synth().hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "F1-Ingest-Incomplete",
+      MetricName: "IngestIncomplete",
+      Namespace: "F1/Pipeline",
+      ComparisonOperator: "GreaterThanThreshold",
+      Threshold: 0,
+      TreatMissingData: "notBreaching",
+      AlarmActions: Match.anyValue(),
+    });
+  });
+
+  it("alarms on any archiver error → the SNS alert topic", () => {
+    synth().hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "F1-Archiver-Errors",
+      MetricName: "Errors",
+      Namespace: "AWS/Lambda",
+      ComparisonOperator: "GreaterThanThreshold",
+      Threshold: 0,
+      TreatMissingData: "notBreaching",
+      AlarmActions: Match.anyValue(),
+    });
+  });
+
+  it("has an alarm that watches each of the four lambdas", () => {
+    const json = JSON.stringify(synth().findResources("AWS::CloudWatch::Alarm"));
+    for (const fn of ["PollerFn", "ConsumerFn", "ArchiverFn", "ScheduleSyncFn"]) {
+      expect(json).toContain(fn);
+    }
+  });
+});
+
+describe("PipelineStack — scheduler IAM is scoped to the stack's own schedules (spec 020)", () => {
+  interface Statement {
+    Action: string | string[];
+    Resource: unknown;
+  }
+  const asArray = <T>(v: T | T[]): T[] => (Array.isArray(v) ? v : [v]);
+  const schedulerStatements = (): Statement[] =>
+    Object.values(synth().findResources("AWS::IAM::Policy"))
+      .flatMap((p) => (p.Properties?.PolicyDocument?.Statement ?? []) as Statement[])
+      .filter((st) => asArray(st.Action).some((a) => a.startsWith("scheduler:")));
+
+  it("grants no schedule mutation on Resource '*'", () => {
+    const offenders = schedulerStatements()
+      .filter((st) => asArray(st.Resource).some((r) => r === "*"))
+      .flatMap((st) => asArray(st.Action))
+      .filter((a) => a !== "scheduler:ListSchedules");
+    expect(offenders).toEqual([]);
+  });
+
+  it("allows create/update only on f1-ingest-* and f1-infer-* in the default group", () => {
+    const writers = schedulerStatements().filter((st) =>
+      asArray(st.Action).includes("scheduler:CreateSchedule"),
+    );
+    expect(writers).toHaveLength(1);
+    const resources = JSON.stringify(writers[0]!.Resource);
+    expect(resources).toContain(":schedule/default/f1-ingest-*");
+    expect(resources).toContain(":schedule/default/f1-infer-*");
+    expect(resources).not.toContain("f1-poll-");
+    expect(asArray(writers[0]!.Resource)).toHaveLength(2);
+  });
+
+  it("can still delete — and only delete — the legacy f1-poll-* schedules", () => {
+    const legacy = schedulerStatements().filter((st) =>
+      JSON.stringify(st.Resource).includes(":schedule/default/f1-poll-*"),
+    );
+    expect(legacy).toHaveLength(1);
+    expect(asArray(legacy[0]!.Action)).toEqual(["scheduler:DeleteSchedule"]);
+  });
+
+  it("keeps ListSchedules, which has no schedule-level resource", () => {
+    const list = schedulerStatements().filter((st) =>
+      asArray(st.Action).includes("scheduler:ListSchedules"),
+    );
+    expect(list).toHaveLength(1);
+    expect(asArray(list[0]!.Action)).toEqual(["scheduler:ListSchedules"]);
+  });
+});
+
+describe("PipelineStack — the numbers the docs quote (spec 020)", () => {
+  it("has exactly four application lambdas", () => {
+    const names = Object.values(synth().findResources("AWS::Lambda::Function"))
+      .map((f) => f.Properties?.FunctionName)
+      .filter((n): n is string => typeof n === "string")
+      .sort();
+    expect(names).toEqual(["F1-Archiver", "F1-Consumer", "F1-Poller", "F1-ScheduleSync"]);
+  });
+
+  it("has exactly eight alarms", () => {
+    synth().resourceCountIs("AWS::CloudWatch::Alarm", 8);
+  });
+});
