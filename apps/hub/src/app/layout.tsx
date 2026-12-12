@@ -17,9 +17,16 @@ const archivo = Archivo({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Ergebnisse, Tabellen und Termine: Formel 1, Bundesliga, NFL und Skispringen an einem Ort.";
+
 export const metadata: Metadata = {
+  // The address the hub is served from: it makes the preview image's address absolute (spec 030).
+  metadataBase: new URL("https://sport.schweiger.business"),
   title: { default: "Sporthub", template: "%s · Sporthub" },
-  description: "Ergebnisse, Tabellen und Termine: Formel 1 und Bundesliga an einem Ort.",
+  description: DESCRIPTION,
+  openGraph: { siteName: "Sporthub", locale: "de_DE", type: "website", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
