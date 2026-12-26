@@ -155,7 +155,7 @@ def run_backtest(
 def fit_final(races: pd.DataFrame, *, n_estimators: int) -> tuple[Any, int]:
     """Fit on every labelled row with a fixed number of trees (no early stopping: there is no
     later data to stop on). Returns the model and the number of rows."""
-    from xgboost import XGBClassifier  # noqa: PLC0415
+    from xgboost.sklearn import XGBClassifier  # noqa: PLC0415
 
     from f1pred.train import DEFAULT_PARAMS, scale_pos_weight  # noqa: PLC0415
 
