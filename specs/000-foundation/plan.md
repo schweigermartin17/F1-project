@@ -52,10 +52,10 @@
 
 ### AWS-Account-Schutz (manuell + CDK)
 
-- **Budget-Alarm:** `F1-Project` Budget mit 5 USD/Monat, Schwellen 50% (Warning Email) und 100% (Critical Email). Empfänger: `martin_schweiger@outlook.de`. Per CLI angelegt in Account `128663321407`. Zusätzlich existiert das account-weite `My Zero-Spend Budget` (1 USD Limit, Alarm bei jedem Cent Ausgaben) als First-Line-Defense.
-- **IAM-User:** `Martin-dev` im Account `128663321407` wird wiederverwendet — Permissions: `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. Pragmatischer Kompromiss für Solo-Lernprojekt (kein dedizierter `f1-project-deployer`-User).
+- **Budget-Alarm:** `F1-Project` Budget mit 5 USD/Monat, Schwellen 50% (Warning Email) und 100% (Critical Email). Empfänger: `alerts@example.com`. Per CLI angelegt in Account `123456789012`. Zusätzlich existiert das account-weite `My Zero-Spend Budget` (1 USD Limit, Alarm bei jedem Cent Ausgaben) als First-Line-Defense.
+- **IAM-User:** `Martin-dev` im Account `123456789012` wird wiederverwendet — Permissions: `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. Pragmatischer Kompromiss für Solo-Lernprojekt (kein dedizierter `f1-project-deployer`-User).
 - **AWS CLI:** Profil `private` zeigt auf den Account. `AWS_PROFILE=private` ist der Standard für lokale Operationen.
-- **CDK-Bootstrap:** `cdk bootstrap aws://128663321407/eu-central-1` einmal vor dem ersten Deploy (T8).
+- **CDK-Bootstrap:** `cdk bootstrap aws://123456789012/eu-central-1` einmal vor dem ersten Deploy (T8).
 
 ### S3 Data Layer (CDK Stack `DataLayerStack`)
 
@@ -101,10 +101,10 @@ Keine in Phase 0 (kein OpenF1, kein Bedrock).
 
 ## Security & IAM
 
-- **Deployer-Identität:** `Martin-dev` im Account `128663321407` (Profil `private`). Permissions = `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. **Bewusste Abweichung** von "least privilege" — pragmatischer Kompromiss für ein Solo-Lernprojekt. `PowerUserAccess` ist explizit kein Admin (kein IAM-Schreibrecht außer für sich selbst). Wenn das Projekt mal mit echtem Team läuft, wird ein dedizierter `f1-project-deployer`-User mit minimaler Policy nachgezogen.
+- **Deployer-Identität:** `Martin-dev` im Account `123456789012` (Profil `private`). Permissions = `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. **Bewusste Abweichung** von "least privilege" — pragmatischer Kompromiss für ein Solo-Lernprojekt. `PowerUserAccess` ist explizit kein Admin (kein IAM-Schreibrecht außer für sich selbst). Wenn das Projekt mal mit echtem Team läuft, wird ein dedizierter `f1-project-deployer`-User mit minimaler Policy nachgezogen.
 - **Service-Permissions (Lambda, DDB, SQS, EventBridge, Bedrock)** werden ab Phase 1 pro Stack via CDK-Rollen vergeben — least privilege gilt für die **deployten Ressourcen**, auch wenn der Deployer breit ist.
 - AWS-Credentials lokal in `~/.aws/credentials` unter dem Profilnamen `private`. Niemals im Repo.
-- `.env.example` listet: `AWS_PROFILE=private`, `AWS_REGION=eu-central-1`, `CDK_DEFAULT_ACCOUNT=128663321407`, `CDK_DEFAULT_REGION=eu-central-1`.
+- `.env.example` listet: `AWS_PROFILE=private`, `AWS_REGION=eu-central-1`, `CDK_DEFAULT_ACCOUNT=123456789012`, `CDK_DEFAULT_REGION=eu-central-1`.
 
 ## Observability
 

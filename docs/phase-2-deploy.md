@@ -2,7 +2,7 @@
 
 Deploys the WebSocket backend (`F1-Realtime`) and the Next.js frontend (Vercel).
 Run from the repo root. Replace `<profile>` / `<account>` with your values
-(Martin: profile `private`, account `128663321407`, region `eu-central-1`).
+(Martin: profile `private`, account `123456789012`, region `eu-central-1`).
 
 > Prereqs: Phase 0/1 already deployed (`F1-DataLayer`, `F1-Pipeline`), Node ≥ 20,
 > pnpm ≥ 9, AWS CLI v2, a Vercel account.

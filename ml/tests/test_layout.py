@@ -7,4 +7,4 @@ def test_model_paths_match_the_shared_s3_layout() -> None:
 
 
 def test_bucket_name_is_account_and_region_scoped() -> None:
-    assert bucket_name("128663321407", "eu-central-1") == "f1-data-128663321407-eu-central-1"
+    assert bucket_name("123456789012", "eu-central-1") == "f1-data-123456789012-eu-central-1"

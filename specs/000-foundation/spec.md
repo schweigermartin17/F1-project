@@ -21,7 +21,7 @@ Diese Phase liefert kein Feature, aber sie verhindert, dass die nächsten vier P
 ## Acceptance Criteria
 
 - **AC-1:** Das Repo enthält die Workspaces `apps/dashboard`, `apps/predictor`, `infra/`, `packages/shared`, `ml/`. Ein leerer `pnpm install` läuft fehlerfrei durch.
-- **AC-2:** Es existiert ein AWS-Account mit Budget-Alarm (Schwellenwert ≤ 10 € / Monat), der an `martin@michelberger.digital` notifiziert.
+- **AC-2:** Es existiert ein AWS-Account mit Budget-Alarm (Schwellenwert ≤ 10 € / Monat), der an `alerts@example.com` notifiziert.
 - **AC-3:** Es existiert ein IAM-User für lokales Deployment mit minimalen Rechten (nicht `AdministratorAccess`), und die AWS CLI ist lokal so konfiguriert, dass `aws sts get-caller-identity` ihn zurückgibt.
 - **AC-4:** Ein CDK-Stack ist definiert (`infra/`), der den S3-Bucket inkl. Lifecycle-Regeln (siehe Plan) deployen kann. `cdk synth` liefert valides CloudFormation.
 - **AC-5:** Das S3-Pfad-Layout ist in `packages/shared` als Konstanten + Helper-Funktionen exportiert (Single Source of Truth — Phase 1 und 3 importieren von hier).

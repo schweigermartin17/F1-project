@@ -89,7 +89,7 @@ Reihenfolge bewusst: Schemas → Stacks → Lambdas → Wiring → Live-Test.
 ## T13 — CloudWatch Dashboard + Alarme — DONE
 
 - **Output:**
-  - SNS-Topic `f1-alerts` mit Email-Subscription auf `martin_schweiger@outlook.de`.
+  - SNS-Topic `f1-alerts` mit Email-Subscription auf `alerts@example.com`.
   - 4 Alarme: `F1-DLQ-Depth` (>0), `F1-Poller-ErrorRate` (>5% via MathExpression), `F1-Consumer-ErrorRate` (>5%), `F1-ScheduleSync-Failure` (>0 errors in 15 min). Alle melden an SNS.
   - Dashboard `f1-pipeline` mit 4 Widgets: SQS-Tiefe (events vs DLQ rot), Lambda-Invocations aller 4, Lambda-Errors farbcodiert, DDB-Consumed-Capacity.
 - **Verify:** `cdk synth` grün. Email-Subscription muss nach T14-Deploy in der Mail bestätigt werden (Plan §Notification).
@@ -103,7 +103,7 @@ Reihenfolge bewusst: Schemas → Stacks → Lambdas → Wiring → Live-Test.
 
 - **Status:** Pipeline ist deployed und schedule-sync läuft täglich 04:00 UTC. Beim nächsten F1-Wochenende wird automatisch alles getriggert.
 - **Was zu tun ist beim nächsten Renn-Wochenende:** Nach dem ersten Free-Practice prüfen:
-  1. `aws s3 ls s3://f1-data-128663321407-eu-central-1/raw/sessions/ --recursive` — sollte Parts + finale JSONL zeigen
+  1. `aws s3 ls s3://f1-data-123456789012-eu-central-1/raw/sessions/ --recursive` — sollte Parts + finale JSONL zeigen
   2. `aws dynamodb scan --table-name F1Live --max-items 5` — sollte während Session Daten zeigen, danach (24h TTL) leer
   3. CloudWatch Dashboard `f1-pipeline` — alle Lambdas haben Invocations
   4. Cost Explorer nach 24h: ≤ 1 € (AC-8)

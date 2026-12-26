@@ -128,7 +128,7 @@
   - **`DLQDepthAlarm`:** DLQ > 0.
   - **`PollerErrorRateAlarm`:** Lambda Errors > 5% über 5 Min.
   - **`ScheduleSyncFailureAlarm`:** Sync-Lambda failed.
-- **Notification:** SNS-Topic `f1-alerts` → Email `martin@michelberger.digital`.
+- **Notification:** SNS-Topic `f1-alerts` → Email `alerts@example.com`.
 
 ## Datenmodelle
 
