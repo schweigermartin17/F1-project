@@ -30,7 +30,7 @@ Reihenfolge ist relevant — Abhängigkeiten markiert. Jeder Task = ein Commit (
 
 ## T5 — AWS-Account + Deployer + Budget — DONE (pragmatischer Pfad)
 
-- **Output:** Account `128663321407`, User `Martin-dev` (Profil `private`), Permissions `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. Budget `F1-Project` mit 5 USD/Monat, Schwellen 50%/100% an `martin_schweiger@outlook.de` per CLI angelegt. Zusätzlich existiert `My Zero-Spend Budget` (1 USD) als First-Line-Defense.
+- **Output:** Account `123456789012`, User `Martin-dev` (Profil `private`), Permissions `PowerUserAccess` + `IAMFullAccess` + `AWSBillingReadOnlyAccess`. Budget `F1-Project` mit 5 USD/Monat, Schwellen 50%/100% an `alerts@example.com` per CLI angelegt. Zusätzlich existiert `My Zero-Spend Budget` (1 USD) als First-Line-Defense.
 - **Verify:** `AWS_PROFILE=private aws sts get-caller-identity` → `Martin-dev` ✓. `aws budgets describe-budget --budget-name F1-Project --profile private` → exists ✓.
 - **Notes:** Abweichung von ursprünglichem Plan ("dedizierter `f1-project-deployer` mit Minimal-Policy") dokumentiert in `plan.md` → "Abweichungen von der Constitution". **Constitution Artikel IV erfüllt.**
 

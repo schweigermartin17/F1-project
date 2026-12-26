@@ -6,7 +6,15 @@ import { InferenceStack } from "../lib/inference-stack.js";
 import { PipelineStack } from "../lib/pipeline-stack.js";
 import { RealtimeStack } from "../lib/realtime-stack.js";
 
-const account = process.env["CDK_DEFAULT_ACCOUNT"] ?? "128663321407";
+/** Fails before anything is deployed: a missing alert address would silently drop the alarm mails. */
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set, see .env.example`);
+  return value;
+}
+
+const account = required("CDK_DEFAULT_ACCOUNT");
+const alertEmail = required("ALERT_EMAIL");
 const region = process.env["CDK_DEFAULT_REGION"] ?? "eu-central-1";
 
 const app = new App();
@@ -20,6 +28,7 @@ const dataLayer = new DataLayerStack(app, "F1-DataLayer", {
 const pipeline = new PipelineStack(app, "F1-Pipeline", {
   env,
   description: "OpenF1 ingest pipeline (EventBridge → Poller → SQS → Consumer → DDB + S3).",
+  alertEmail,
   dataBucket: dataLayer.dataBucket,
 });
 

@@ -270,7 +270,7 @@ AWS_PROFILE=<dein-profil> pnpm -F @f1/infra cdk bootstrap aws://<account>/<regio
 SECRET=$(openssl rand -hex 32)
 AWS_PROFILE=<dein-profil> aws ssm put-parameter --name /f1/ws-token-secret \
   --type SecureString --value "$SECRET" --region <region>
-# danach deployen (allowedOrigins in infra/bin/app.ts auf deine Vercel-Domain setzen):
+# danach ALERT_EMAIL setzen (Empfänger der Alarme, siehe .env.example) und deployen (allowedOrigins in infra/bin/app.ts auf deine Vercel-Domain setzen):
 AWS_PROFILE=<dein-profil> pnpm -F @f1/infra cdk deploy F1-DataLayer F1-Pipeline F1-Realtime
 
 # 7. Deploy Projekt 2 — Predictor-Seite (Inference + Bedrock)
@@ -299,10 +299,10 @@ Beide Frontends werden separat auf Vercel deployed (je ein Projekt, eigenes Root
 - `apps/dashboard` — Root `apps/dashboard`, Env `NEXT_PUBLIC_WS_URL` = WebSocketUrl-Output + `WS_TOKEN_SECRET` = dasselbe SSM-Secret.
 - `apps/predictor` — Root `apps/predictor`, Env `NEXT_PUBLIC_PREDICTIONS_API_URL` = `PredictionsApiUrl`-Output (Function URL). Ohne diese Var läuft die Seite im Demo-Modus. Die Predictor-Domain muss in der Read-API-`allowedOrigins` (Schritt 7) stehen.
 
-### Konsolen-Links (für Martins Account `128663321407`)
+### Konsolen-Links (für Martins Account `123456789012`)
 
 - [CloudFormation-Stacks (eu-central-1)](https://eu-central-1.console.aws.amazon.com/cloudformation/home?region=eu-central-1#/stacks?filteringStatus=active)
-- [S3-Bucket](https://eu-central-1.console.aws.amazon.com/s3/buckets/f1-data-128663321407-eu-central-1)
+- [S3-Bucket](https://eu-central-1.console.aws.amazon.com/s3/buckets/f1-data-123456789012-eu-central-1)
 - [DynamoDB `F1Live`](https://eu-central-1.console.aws.amazon.com/dynamodbv2/home?region=eu-central-1#table?name=F1Live) · [`F1Predictions`](https://eu-central-1.console.aws.amazon.com/dynamodbv2/home?region=eu-central-1#table?name=F1Predictions)
 - [SQS `F1-Events`](https://eu-central-1.console.aws.amazon.com/sqs/v3/home?region=eu-central-1#/queues)
 - [Lambdas](https://eu-central-1.console.aws.amazon.com/lambda/home?region=eu-central-1#/functions?fo=and&o0=%3A&v0=F1-)
