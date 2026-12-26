@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@f1/shared": "workspace:*",
-    "aws-cdk-lib": "^2.257.0",
+    "aws-cdk-lib": "^2.260.0",
     "constructs": "^10.6.0"
   }
 }
