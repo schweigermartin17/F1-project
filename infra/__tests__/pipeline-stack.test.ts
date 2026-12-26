@@ -22,6 +22,7 @@ function buildTemplate(): Template {
   const bucketStack = new TestBucketStack(app, "TestBucketStack");
   const stack = new PipelineStack(app, "TestPipeline", {
     dataBucket: bucketStack.bucket,
+    alertEmail: "alerts@example.com",
   });
   return Template.fromStack(stack);
 }

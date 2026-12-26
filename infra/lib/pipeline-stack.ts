@@ -57,6 +57,8 @@ export const INGEST_SCHEDULER_DLQ_NAME = "F1-Ingest-Scheduler-DLQ";
 
 export interface PipelineStackProps extends StackProps {
   readonly dataBucket: IBucket;
+  /** Receives the alarm mails. Comes from the environment, never from the code. */
+  readonly alertEmail: string;
 }
 
 /**
@@ -318,7 +320,7 @@ export class PipelineStack extends Stack {
       topicName: "f1-alerts",
       displayName: "F1 Pipeline Alerts",
     });
-    alertTopic.addSubscription(new snsSubs.EmailSubscription("martin_schweiger@outlook.de"));
+    alertTopic.addSubscription(new snsSubs.EmailSubscription(props.alertEmail));
     // Shared with RealtimeStack (Phase 2) so all phases alert to one place.
     this.alertTopic = alertTopic;
     const alertAction = new cwActions.SnsAction(alertTopic);

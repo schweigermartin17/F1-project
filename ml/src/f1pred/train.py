@@ -8,7 +8,7 @@ early stopping on the validation fold.
 from typing import Any
 
 import pandas as pd
-from xgboost import XGBClassifier
+from xgboost.sklearn import XGBClassifier
 
 from f1pred.schema import FEATURE_NAMES
 

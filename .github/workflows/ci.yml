@@ -66,8 +66,9 @@ jobs:
       - name: cdk synth
         run: pnpm -F @f1/infra cdk synth
         env:
-          CDK_DEFAULT_ACCOUNT: "128663321407"
+          CDK_DEFAULT_ACCOUNT: "123456789012"
           CDK_DEFAULT_REGION: eu-central-1
+          ALERT_EMAIL: alerts@example.com
 
   python:
     name: Python (ruff + mypy + pytest)
