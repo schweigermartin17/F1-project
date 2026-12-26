@@ -15,7 +15,7 @@
     "@f1/shared": "workspace:*",
     "@f1/ui": "workspace:*",
     "motion": "^15.0.2",
-    "next": "^16.2.6",
+    "next": "^16.4.5",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "zod": "^4.4.3"
