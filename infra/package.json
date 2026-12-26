@@ -33,7 +33,7 @@
     "aws-cdk": "^2.1125.0",
     "aws-lambda": "^1.0.7",
     "aws-sdk-client-mock": "^4.1.0",
-    "esbuild": "^0.28.0",
+    "esbuild": "^0.28.1",
     "tsx": "^4.22.3",
     "uuid": "^14.0.0",
     "vitest": "^4.1.7"
