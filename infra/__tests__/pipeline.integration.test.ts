@@ -130,7 +130,7 @@ describe("Pipeline integration — fixtures → DDB + S3 part → archive", () =
         }
         return out;
       },
-      objectExists: async (key) => s3.has(key),
+      readObject: async () => null,
       getObjectText: async (key) => s3.get(key) ?? "",
       putObject: async (key, body) => {
         s3.set(key, body);

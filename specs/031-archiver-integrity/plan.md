@@ -18,6 +18,16 @@
 - `ArchiverResult` gains `rejectedLines` per consolidated session, `resumed`, and `emptySessions`. `skippedExisting`
   goes away: a folder with parts is never skipped because of an existing final file.
 
+## After review (Codex, Antigravity)
+
+- `readObject` returns null only for 404; every other error throws. `putObject` takes `ifNoneMatch` / `ifMatch`
+  (S3 conditional writes) for the final and the rejected file. `deleteObjects` throws on partial failure.
+- A rejected entry is `{ part, n, reason, line }`; `n` is the line number, so identical broken lines stay separate
+  and a rerun adds nothing. Reasons: `unparseable`, `schema`, `payload` (null), `session` (foreign id).
+- Each session runs in its own try/catch; failures are listed in `failed` and logged as `archiver.session_failed`.
+- Not solved here: the same measurement delivered twice with different `fetched_at` stays twice (no stable event
+  id), and a session that crosses UTC midnight gets a second date folder (consumer layout, older than this spec).
+
 ## Layout (`packages/shared/src/s3-layout.ts`)
 
 - `rawSessionRejected(date, sessionId)`. It lives under `raw/sessions/*`, which the archiver role may already write;

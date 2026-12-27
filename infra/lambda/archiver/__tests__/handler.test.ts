@@ -29,7 +29,9 @@ function makeMocks(opts: {
 
   const listActiveSessionFolders = vi.fn(async () => folders);
   const listParts = vi.fn(async (prefix: string) => parts[prefix] ?? []);
-  const objectExists = vi.fn(async (key: string) => exists.has(key));
+  const readObject = vi.fn(async (key: string) =>
+    exists.has(key) ? { body: bodies[key] ?? "", etag: "e" } : null,
+  );
   const getObjectText = vi.fn(async (key: string) => bodies[key] ?? "");
   const putObject = vi.fn(async (_k: string, _b: string) => {});
   const deleteObjects = vi.fn(async (_keys: string[]) => {});
@@ -40,7 +42,7 @@ function makeMocks(opts: {
     mocks: {
       listActiveSessionFolders,
       listParts,
-      objectExists,
+      readObject,
       getObjectText,
       putObject,
       deleteObjects,
@@ -50,7 +52,7 @@ function makeMocks(opts: {
     deps: {
       listActiveSessionFolders,
       listParts,
-      objectExists,
+      readObject,
       getObjectText,
       putObject,
       deleteObjects,
@@ -100,6 +102,7 @@ describe("archive — happy path", () => {
     expect(m.mocks["putObject"]).toHaveBeenCalledWith(
       "raw/sessions/2026-05-24/11291.jsonl",
       expect.any(String),
+      { ifNoneMatch: true },
     );
     const writtenBody = m.mocks["putObject"]!.mock.calls[0]![1] as string;
     const lines = writtenBody
@@ -208,24 +211,46 @@ function bucket(initial: Record<string, string>): {
   store: Map<string, string>;
   deps: ArchiverDeps;
   notify: ReturnType<typeof vi.fn>;
-  fail: { delete: boolean; notify: boolean };
+  fail: { delete: boolean; notify: boolean; read: string | null };
+  /** Runs once between reading the final file and writing it: another run got there first. */
+  race: { beforePut: (() => void) | null };
 } {
   const store = new Map(Object.entries(initial));
-  const fail = { delete: false, notify: false };
+  const version = new Map<string, number>();
+  const fail = { delete: false, notify: false, read: null as string | null };
+  const race = { beforePut: null as (() => void) | null };
   const old = new Date(NOW.getTime() - 31 * 60 * 1000);
+  const etag = (k: string): string => `v${version.get(k) ?? 0}`;
   const notify = vi.fn(async (_d: string, _s: string) => {
     if (fail.notify) throw new Error("bus down");
   });
   const deps: ArchiverDeps = {
-    listActiveSessionFolders: async () =>
-      [...store.keys()].some((k) => k.startsWith(PARTS)) ? [SESSION] : [],
+    listActiveSessionFolders: async () => {
+      const ids = new Set(
+        [...store.keys()].filter((k) => k.includes("/parts/")).map((k) => k.split("/")[3]!),
+      );
+      return [...ids].sort().map((session_id) => ({ date: SESSION.date, session_id }));
+    },
     listParts: async (prefix) =>
       [...store.keys()]
         .filter((k) => k.startsWith(prefix))
         .map((key) => ({ key, lastModified: old, size: store.get(key)!.length })),
-    objectExists: async (key) => store.has(key),
+    readObject: async (key) => {
+      if (fail.read === key) throw new Error("timeout");
+      return store.has(key) ? { body: store.get(key)!, etag: etag(key) } : null;
+    },
     getObjectText: async (key) => store.get(key) ?? "",
-    putObject: async (key, body) => void store.set(key, body),
+    putObject: async (key, body, cond) => {
+      if (race.beforePut && key === FINAL) {
+        const other = race.beforePut;
+        race.beforePut = null;
+        other();
+      }
+      if (cond?.ifNoneMatch && store.has(key)) throw new Error("PreconditionFailed");
+      if (cond?.ifMatch && cond.ifMatch !== etag(key)) throw new Error("PreconditionFailed");
+      store.set(key, body);
+      version.set(key, (version.get(key) ?? 0) + 1);
+    },
     deleteObjects: async (keys) => {
       if (fail.delete) throw new Error("delete failed");
       for (const k of keys) store.delete(k);
@@ -234,7 +259,7 @@ function bucket(initial: Record<string, string>): {
     now: () => NOW,
     emitMetric: () => {},
   };
-  return { store, deps, notify, fail };
+  return { store, deps, notify, fail, race };
 }
 const PARTS = "raw/sessions/2026-05-24/11291/parts/";
 const FINAL = "raw/sessions/2026-05-24/11291.jsonl";
@@ -243,35 +268,43 @@ const A = eventLine("position", "2026-05-24T20:30:05.000+00:00");
 const B = eventLine("laps", "2026-05-24T20:30:10.000+00:00");
 const C = eventLine("intervals", "2026-05-24T20:30:00.000+00:00");
 const BAD_SHAPE = JSON.stringify({ wrong: "shape" });
+const rejectedOf = (b: { store: Map<string, string> }): object[] =>
+  (b.store.get(REJECTED) ?? "")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as object);
 
 describe("archive — integrity (spec 031)", () => {
-  it("fully broken parts: no final file, parts kept, nothing announced", async () => {
+  it("fully broken parts: no final file, parts kept, nothing announced, the lines are kept as rejected", async () => {
     const b = bucket({ [`${PARTS}a.jsonl`]: ["not-json", BAD_SHAPE].join("\n") });
     const result = await archive(b.deps);
     expect(result.consolidated).toHaveLength(0);
     expect(result.emptySessions).toEqual([
       { date: "2026-05-24", session_id: "11291", parts: 1, rejectedLines: 2 },
     ]);
-    expect([...b.store.keys()]).toEqual([`${PARTS}a.jsonl`]);
+    expect([...b.store.keys()].sort()).toEqual([REJECTED, `${PARTS}a.jsonl`].sort());
+    expect(rejectedOf(b)).toHaveLength(2);
     expect(b.notify).not.toHaveBeenCalled();
+    await archive(b.deps); // the retry on the next tick adds nothing
+    expect(rejectedOf(b)).toHaveLength(2);
   });
 
-  it("mixed parts: every line read lands in the final file or in the rejected file", async () => {
+  it("mixed parts: every non-blank line read lands in the final file or in the rejected file", async () => {
+    const nullPayload = eventLine("position", "2026-05-24T20:30:06.000+00:00", null);
+    const foreign = A.replace('"11291"', '"99999"');
     const b = bucket({
-      [`${PARTS}a.jsonl`]: [A, "not-json", ""].join("\n"),
-      [`${PARTS}b.jsonl`]: [BAD_SHAPE, B].join("\n"),
+      [`${PARTS}a.jsonl`]: [A, "not-json", "", "not-json"].join("\n"),
+      [`${PARTS}b.jsonl`]: [BAD_SHAPE, B, nullPayload, foreign].join("\n"),
     });
     const result = await archive(b.deps);
-    expect(result.consolidated[0]).toMatchObject({ rows: 2, rejectedLines: 2, announced: true });
+    expect(result.consolidated[0]).toMatchObject({ rows: 2, rejectedLines: 5, announced: true });
     expect(b.store.get(FINAL)).toBe(`${A}\n${B}\n`);
-    const rejected = b.store
-      .get(REJECTED)!
-      .trim()
-      .split("\n")
-      .map((l) => JSON.parse(l) as object);
-    expect(rejected).toEqual([
-      { part: `${PARTS}a.jsonl`, reason: "unparseable", line: "not-json" },
-      { part: `${PARTS}b.jsonl`, reason: "schema", line: BAD_SHAPE },
+    expect(rejectedOf(b)).toEqual([
+      { part: `${PARTS}a.jsonl`, n: 2, reason: "unparseable", line: "not-json" },
+      { part: `${PARTS}a.jsonl`, n: 4, reason: "unparseable", line: "not-json" },
+      { part: `${PARTS}b.jsonl`, n: 1, reason: "schema", line: BAD_SHAPE },
+      { part: `${PARTS}b.jsonl`, n: 3, reason: "payload", line: nullPayload },
+      { part: `${PARTS}b.jsonl`, n: 4, reason: "session", line: foreign },
     ]);
     expect([...b.store.keys()].filter((k) => k.startsWith(PARTS))).toEqual([]);
   });
@@ -279,7 +312,10 @@ describe("archive — integrity (spec 031)", () => {
   it("failure right after the write: parts stay, the next run finishes the job and announces", async () => {
     const b = bucket({ [`${PARTS}a.jsonl`]: A, [`${PARTS}b.jsonl`]: B });
     b.fail.delete = true;
-    await expect(archive(b.deps)).rejects.toThrow("delete failed");
+    const first = await archive(b.deps);
+    expect(first.failed).toEqual([
+      { date: "2026-05-24", session_id: "11291", error: "Error: delete failed" },
+    ]);
     expect(b.store.get(FINAL)).toBe(`${A}\n${B}\n`);
     expect(b.store.has(`${PARTS}a.jsonl`)).toBe(true);
 
@@ -312,12 +348,57 @@ describe("archive — integrity (spec 031)", () => {
     expect(b.notify).toHaveBeenCalledTimes(1);
   });
 
+  it("a final file that cannot be read is never treated as missing: nothing is overwritten or deleted", async () => {
+    const b = bucket({ [FINAL]: `${A}\n${B}\n`, [`${PARTS}late.jsonl`]: C });
+    b.fail.read = FINAL;
+    const result = await archive(b.deps);
+    expect(result.failed[0]!.error).toBe("Error: timeout");
+    expect(b.store.get(FINAL)).toBe(`${A}\n${B}\n`);
+    expect(b.store.has(`${PARTS}late.jsonl`)).toBe(true);
+    expect(b.notify).not.toHaveBeenCalled();
+  });
+
+  it("a damaged line in an existing final file moves to the rejected file instead of vanishing", async () => {
+    const b = bucket({ [FINAL]: `${A}\nkaputt\n`, [`${PARTS}late.jsonl`]: B });
+    const result = await archive(b.deps);
+    expect(result.consolidated[0]).toMatchObject({ rows: 2, rejectedLines: 1 });
+    expect(b.store.get(FINAL)).toBe(`${A}\n${B}\n`);
+    expect(rejectedOf(b)).toEqual([{ part: FINAL, n: 2, reason: "unparseable", line: "kaputt" }]);
+  });
+
+  it("two overlapping runs: the later write is refused, nothing is lost and nothing deleted", async () => {
+    const b = bucket({ [FINAL]: `${A}\n`, [`${PARTS}p1.jsonl`]: B });
+    b.race.beforePut = () => b.deps.putObject(FINAL, `${C}\n${A}\n${B}\n`) as unknown as void; // the other run wins
+    const result = await archive(b.deps);
+    expect(result.failed[0]!.error).toBe("Error: PreconditionFailed");
+    expect(b.store.get(FINAL)).toBe(`${C}\n${A}\n${B}\n`);
+    expect(b.store.has(`${PARTS}p1.jsonl`)).toBe(true);
+    expect((await archive(b.deps)).consolidated[0]).toMatchObject({ rows: 3, resumed: true });
+  });
+
+  it("one failing session does not stop the next one", async () => {
+    const other = "raw/sessions/2026-05-24/11290";
+    const b = bucket({
+      [`${other}/parts/a.jsonl`]: A.replace('"11291"', '"11290"'),
+      [`${PARTS}a.jsonl`]: B,
+    });
+    b.fail.read = `${other}.jsonl`;
+    const result = await archive(b.deps);
+    expect(result.failed.map((f) => f.session_id)).toEqual(["11290"]);
+    expect(result.consolidated.map((c) => c.session_id)).toEqual(["11291"]);
+  });
+
   it("a second run over the same result changes nothing", async () => {
     const b = bucket({ [`${PARTS}a.jsonl`]: [B, A, "not-json"].join("\n") });
     await archive(b.deps);
     const after = new Map(b.store);
     const second = await archive(b.deps);
-    expect(second).toEqual({ consolidated: [], emptySessions: [], skippedStillActive: 0 });
+    expect(second).toEqual({
+      consolidated: [],
+      emptySessions: [],
+      failed: [],
+      skippedStillActive: 0,
+    });
     expect(b.store).toEqual(after);
   });
 

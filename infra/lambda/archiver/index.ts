@@ -2,7 +2,6 @@ import { EventBridgeClient, PutEventsCommand } from "@aws-sdk/client-eventbridge
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
-  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -70,31 +69,47 @@ export async function handler(): Promise<{ ok: boolean; result: unknown }> {
       } while (token);
       return out;
     },
-    objectExists: async (Key) => {
+    readObject: async (Key) => {
       try {
-        await s3.send(new HeadObjectCommand({ Bucket: BUCKET_NAME, Key }));
-        return true;
-      } catch {
-        return false;
+        const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key }));
+        return { body: (await res.Body?.transformToString()) ?? "", etag: res.ETag ?? "" };
+      } catch (err) {
+        // Only "does not exist" means missing. A timeout, 403 or throttling must not look like an empty slot.
+        const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+        if (e.name === "NoSuchKey" || e.$metadata?.httpStatusCode === 404) return null;
+        throw err;
       }
     },
     getObjectText: async (Key) => {
       const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key }));
       return (await res.Body?.transformToString()) ?? "";
     },
-    putObject: async (Key, Body) => {
-      await s3.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key, Body }));
+    putObject: async (Key, Body, cond) => {
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key,
+          Body,
+          ...(cond?.ifNoneMatch ? { IfNoneMatch: "*" } : {}),
+          ...(cond?.ifMatch ? { IfMatch: cond.ifMatch } : {}),
+        }),
+      );
     },
     deleteObjects: async (keys) => {
-      // S3 DeleteObjects supports up to 1000 keys per call.
+      // S3 DeleteObjects takes up to 1000 keys per call and answers 200 even if single keys failed.
       for (let i = 0; i < keys.length; i += 1000) {
         const chunk = keys.slice(i, i + 1000);
-        await s3.send(
+        const res = await s3.send(
           new DeleteObjectsCommand({
             Bucket: BUCKET_NAME,
-            Delete: { Objects: chunk.map((Key) => ({ Key })) },
+            Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true },
           }),
         );
+        if (res.Errors?.length) {
+          throw new Error(
+            `DeleteObjects: ${res.Errors.length} of ${chunk.length} keys not deleted`,
+          );
+        }
       }
     },
     // Phase 5 (AC-1): one SessionArchived event per consolidated session on the
@@ -136,9 +151,12 @@ export async function handler(): Promise<{ ok: boolean; result: unknown }> {
   });
 
   // Spec 031: a session whose parts hold no valid line is never archived as empty; say so loudly.
+  for (const e of result.failed) {
+    console.error(JSON.stringify({ level: "error", msg: "archiver.session_failed", ...e }));
+  }
   for (const e of result.emptySessions) {
     console.error(JSON.stringify({ level: "error", msg: "archiver.empty_session", ...e }));
   }
   console.log(JSON.stringify({ level: "info", msg: "archiver.tick", result, metrics }));
-  return { ok: true, result };
+  return { ok: result.failed.length === 0, result };
 }
