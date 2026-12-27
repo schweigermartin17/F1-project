@@ -135,6 +135,10 @@ export async function handler(): Promise<{ ok: boolean; result: unknown }> {
     emitMetric: (name, value, dim) => metrics.push({ name, value, dim }),
   });
 
+  // Spec 031: a session whose parts hold no valid line is never archived as empty; say so loudly.
+  for (const e of result.emptySessions) {
+    console.error(JSON.stringify({ level: "error", msg: "archiver.empty_session", ...e }));
+  }
   console.log(JSON.stringify({ level: "info", msg: "archiver.tick", result, metrics }));
   return { ok: true, result };
 }
