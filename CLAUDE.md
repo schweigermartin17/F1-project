@@ -10,7 +10,7 @@ F1 portfolio monorepo with two systems sharing one AWS data pipeline:
 2. **Race Outcome Predictor** — XGBoost model on historical + archived data, with Bedrock (Claude) natural-language explanations.
 3. **Feedback Loop** — predictions vs. actuals → hit-rate → re-training.
 
-Built in phases (0–5). Phases 0–4 are done and deployed to AWS `eu-central-1` (both Next.js frontends live on Vercel); phase 5 (Feedback Loop) is a spec-only stub. See `README.md` for the architecture diagram and phase status table.
+Built in phases (0–5). Phases 0–5 are done and deployed to AWS `eu-central-1` (both Next.js frontends live on Vercel); phase 5 (Feedback Loop) scores predictions against results after each archived race. See `README.md` for the architecture diagram and phase status table.
 
 ## Spec-Driven Development (read this before writing code)
 

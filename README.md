@@ -185,6 +185,7 @@ Pro Phase erst `spec.md` schreiben/reviewen → dann `plan.md` ableiten → dann
 | 23 | [Bedienung](specs/023-ux/spec.md) | ✅ deployed | Rennleiste statt Auswahlfeld (mit Ladeanzeige am angeklickten Rennen), Tower zeigt acht Fahrer und den Rest auf Wunsch, Treffer als Marken, Sprunglinks, Skip-Link, Kalender nur noch einmal |
 | 24 | [Aufgeräumt](specs/024-clean/spec.md) | ✅ deployed | Weiche weiße Flächen statt Linien, mitlaufende Kopfzeile; Vorhersage in zwei Ansichten (Rennen, Saisonrückblick), eine Ergebnis-Box statt drei; Saison-Seite mit Reitern für Ergebnis, Positionsverlauf, Pace und Strategie |
 | 25 | [Ohne FastF1](specs/025-without-fastf1/spec.md) | ✅ deployed | Ergebnisse und Qualifikation direkt von Jolpica, Training und Wetter von OpenF1; FastF1 ist aus Code, Abhängigkeiten und Container-Image entfernt. Historie `0.2.3` in einem Durchgang neu gebaut |
+| 31 | [Archiv ohne falschen Erfolg](specs/031-archiver-integrity/spec.md) | 🛠 gebaut, noch nicht ausgerollt | Jede gelesene Zeile landet im Archiv oder in einer Datei mit abgelehnten Zeilen; kein leeres Archiv; Teile werden erst nach Schreiben und Meldung gelöscht; verspätete Teile werden ergänzt |
 
 ## Was die Podiums-Wahrscheinlichkeit bedeutet
 

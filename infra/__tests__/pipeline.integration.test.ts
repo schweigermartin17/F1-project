@@ -130,7 +130,7 @@ describe("Pipeline integration — fixtures → DDB + S3 part → archive", () =
         }
         return out;
       },
-      objectExists: async (key) => s3.has(key),
+      readObject: async () => null,
       getObjectText: async (key) => s3.get(key) ?? "",
       putObject: async (key, body) => {
         s3.set(key, body);
@@ -146,7 +146,15 @@ describe("Pipeline integration — fixtures → DDB + S3 part → archive", () =
     });
 
     expect(archiveResult.consolidated).toEqual([
-      { date: "2026-05-24", session_id: "11291", rows: 5, parts: 1 },
+      {
+        date: "2026-05-24",
+        session_id: "11291",
+        rows: 5,
+        parts: 1,
+        rejectedLines: 0,
+        resumed: false,
+        announced: true,
+      },
     ]);
     // Phase 5: the consolidated session was announced exactly once (AC-1).
     expect(archivedNotifications).toEqual([{ date: "2026-05-24", sessionId: "11291" }]);

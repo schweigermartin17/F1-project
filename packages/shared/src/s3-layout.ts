@@ -22,6 +22,10 @@ export const S3_PATHS = {
   rawSession: (date: string, sessionId: string): string =>
     `raw/sessions/${date}/${sessionId}.jsonl`,
 
+  /** Lines the Archiver could not accept (unparseable or schema-invalid), kept verbatim next to the final file (spec 031). */
+  rawSessionRejected: (date: string, sessionId: string): string =>
+    `raw/sessions/${date}/${sessionId}.rejected.jsonl`,
+
   /** Per-tick part written by the Consumer lambda before the Archiver consolidates them. */
   rawSessionPart: (date: string, sessionId: string, fetchedAt: string, msgId: string): string =>
     `raw/sessions/${date}/${sessionId}/parts/${fetchedAt}-${msgId}.jsonl`,
